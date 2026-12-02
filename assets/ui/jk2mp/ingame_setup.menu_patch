@@ -176,258 +176,6 @@ LINES_INSERT 400 [
 
 ]
 
-LINES_INSERT 656 [
-        // ouned: Resolutions
-
-		itemDef
-		{
-			name				aspect_ratio
-			group				video
-      		type				ITEM_TYPE_MULTI
-			text				@MV_ASPECT_RATIO
-			cvarFloatList
-            {
-                @MV_RES_NATIVE -1
-                "4:3" 0
-                "16:9" 1
-                "16:10" 2
-            }
-			cvar				"ui_r_aspectratio"
-
-			rect				220 81 300 20
-			textalign			ITEM_ALIGN_RIGHT
-			textalignx			165
-			textaligny			-2
-			font				2
-			textscale 			0.8
-			forecolor			1 1 1 1
-			descText			@MENUS1_CHANGE_THE_DISPLAY_RESOLUTION
-
-			visible				0
-            cvarTest			"ui_r_aspectratio"
-			hideCvar
-			{
-				"-1"
-			}
-
-			mouseenter
-			{
-				show			highlight3
-			}
-			mouseexit
-			{
-				hide			highlight3
-			}
-			action
-			{
-				play			"sound/interface/button1.wav" ;
-				uiScript		glCustom ;
-                uiScript update "ui_r_aspectratio" ;
-				setcvar			ui_r_modified	1 ;
-				show			applyChanges
-			}
-		}
-
-		itemDef
-		{
-			name				aspect_ratio
-			group				video
-      		type				ITEM_TYPE_MULTI
-			text				@MENUS0_VIDEO_MODE
-			cvarFloatList
-            {
-                @MV_RES_NATIVE -1
-                "4:3" 0
-                "16:9" 1
-                "16:10" 2
-            }
-			cvar				"ui_r_aspectratio"
-
-			rect				220 81 300 20
-			textalign			ITEM_ALIGN_RIGHT
-			textalignx			165
-			textaligny			-2
-			font				2
-			textscale 			0.8
-			forecolor			1 1 1 1
-			descText			@MENUS1_CHANGE_THE_DISPLAY_RESOLUTION
-
-			visible				0
-            cvarTest			"ui_r_aspectratio"
-			showCvar
-			{
-				"-1"
-			}
-
-			mouseenter
-			{
-				show			highlight3
-			}
-			mouseexit
-			{
-				hide			highlight3
-			}
-			action
-			{
-				play			"sound/interface/button1.wav" ;
-				uiScript		glCustom ;
-                uiScript update "ui_r_aspectratio" ;
-				setcvar			ui_r_modified	1 ;
-				show			applyChanges
-			}
-		}
-
-]
-
-LINES_DELETE 663 663
-LINES_INSERT 662 [
-			cvarFloatList
-            {
-                "320 X 240"     0
-                "400 X 300"     1
-                "512 X 384"     2
-                "640 X 480"     3
-                "800 X 600"     4
-                "960 X 720"     5
-                "1024 X 768"    6
-                "1152 X 864"    7
-                "1280 X 1024"   8
-                "1600 X 1200"   9
-                "2048 X 1536"   10
-            }
-]
-
-LINES_DELETE 666 666
-LINES_INSERT 665 [
-            cvarTest			"ui_r_aspectratio"
-			showCvar
-			{
-				"0"
-			}
-
-			rect				220 101 300 20
-]
-
-LINES_DELETE 679 683
-LINES_INSERT 678 [
-				show			highlight4
-			}
-			mouseexit
-			{
-				hide			highlight4
-			}
-			action
-			{
-				play			"sound/interface/button1.wav" ;
-				uiScript		glCustom ;
-				setcvar			ui_r_modified	1 ;
-				show			applyChanges
-			}
-		}
-
-		itemDef
-		{
-			name				video_mode
-			group				video
-      		type				ITEM_TYPE_MULTI
-			text				@MENUS0_VIDEO_MODE
-			cvarFloatList
-            {
-                "960 X 540"     11
-                "960 X 544"     12
-                "1024 X 576"    13
-                "1024 X 600"    14
-                "1136 X 640"    15
-                "1280 X 720"    16
-                "1366 X 768"    17
-                "1600 X 900"    18
-                "1920 X 1080"   19
-                "2048 X 1152"   20
-                "2560 X 1440"   21
-                "2880 X 1620"   22
-                "3200 X 1800"   23
-                "3840 X 2160"   24
-                "4096 X 2304"   25
-                "5120 X 2880"   26
-            }
-			cvar				"ui_r_mode"
-
-            cvarTest			"ui_r_aspectratio"
-			showCvar
-			{
-				"1"
-			}
-
-			rect				220 101 300 20
-			textalign			ITEM_ALIGN_RIGHT
-			textalignx			165
-			textaligny			-2
-			font				2
-			textscale 			0.8
-			forecolor			1 1 1 1
-			descText			@MENUS1_CHANGE_THE_DISPLAY_RESOLUTION
-
-			visible				0
-
-			mouseenter
-			{
-				show			highlight4
-			}
-			mouseexit
-			{
-				hide			highlight4
-			}
-			action
-			{
-				play			"sound/interface/button1.wav" ;
-				uiScript		glCustom ;
-				setcvar			ui_r_modified	1 ;
-				show			applyChanges
-			}
-		}
-
-		itemDef
-		{
-			name				video_mode
-			group				video
-      		type				ITEM_TYPE_MULTI
-			text				@MENUS0_VIDEO_MODE
-			cvarFloatList
-            {
-                "1280 X 800"    27
-                "1440 X 900"    28
-                "1680 X 1050"   29
-                "1920 X 1200"   30
-                "2560 X 1600"   31
-            }
-			cvar				"ui_r_mode"
-
-            cvarTest			"ui_r_aspectratio"
-			showCvar
-			{
-				"2"
-			}
-
-			rect				220 101 300 20
-			textalign			ITEM_ALIGN_RIGHT
-			textalignx			165
-			textaligny			-2
-			font				2
-			textscale 			0.8
-			forecolor			1 1 1 1
-			descText			@MENUS1_CHANGE_THE_DISPLAY_RESOLUTION
-
-			visible				0
-
-			mouseenter
-			{
-				show			highlight4
-			}
-			mouseexit
-			{
-				hide			highlight4
-]
-
 LINES_REPLACE 700 [
 			rect				220 121 300 20
 ]
@@ -579,16 +327,8 @@ LINES_REPLACE 1005 [
 			rect				20 253 170 30
 ]
 
-LINES_DELETE 1377 1377
-LINES_INSERT 1376 [
-			cvarFloatList
-			{
-				@MENUS0_OFF			0
-				"2x"				2
-				"4x"				4
-				"8x"				8
-				"16x"				16
-			}
+LINES_REPLACE 1377 [
+			cvarFloatList		{ @MENUS0_OFF 0 "2x" 2 "4x" 4 "8x" 8 "16x" 16 }
 ]
 
 LINES_INSERT 1400 [
@@ -1008,3 +748,95 @@ LINES_INSERT 2255 [
 		}
 ]
 
+
+LINES_REPLACE 662 [
+			text				"Resolution"
+]
+
+LINES_REPLACE 663 [
+			cvarStrList		{ "Desktop" "desktop" }
+]
+
+LINES_REPLACE 664 [
+			cvar				"ui_r_resolution"
+]
+
+LINES_REPLACE 164 [
+			text				"Advanced Video"
+]
+
+LINES_REPLACE 737 [
+			text				"Display Mode"
+]
+
+LINES_REPLACE 746 [
+			cvarFloatList		{ "Windowed" 0 "Fullscreen" 1 "Borderless" 2 }
+]
+
+LINES_REPLACE 748 [
+			cvar				"ui_r_displaymode"
+]
+
+LINES_INSERT 692 [
+		itemDef
+		{
+			name				active_resolution_label
+			group				video
+			type				ITEM_TYPE_TEXT
+			text				"Current Resolution"
+			rect				220 101 300 20
+			textalign			ITEM_ALIGN_RIGHT
+			textalignx			165
+			textaligny			-2
+			font				2
+			textscale			0.8
+			forecolor			0.75 0.8 1 1
+			visible				0
+			decoration
+		}
+		itemDef
+		{
+			name				active_resolution_value
+			group				video
+			type				ITEM_TYPE_TEXT
+			cvar				"r_activeMode"
+			rect				220 101 300 20
+			textalignx			173
+			textaligny			-2
+			font				2
+			textscale			0.8
+			forecolor			0.75 0.8 1 1
+			visible				0
+			decoration
+		}
+]
+
+LINES_INSERT 1253 [
+		itemDef
+		{
+			name				frame_limit
+			group				video2
+			type				ITEM_TYPE_MULTI
+			text				"Frame Rate Limit"
+			cvar				"com_maxfps"
+			cvarFloatList		{ "Unlimited" 0 "60" 60 "120" 120 "125" 125 "144" 144 "165" 165 "240" 240 "360" 360 }
+			rect				220 161 300 20
+			textalign			ITEM_ALIGN_RIGHT
+			textalignx			165
+			textaligny			-2
+			font				2
+			textscale			0.8
+			forecolor			1 1 1 1
+			visible				0
+			descText			"Limit the game's frame rate."
+			action
+			{
+				play			"sound/interface/button1.wav" ;
+			}
+		}
+]
+
+LINES_INSERT 1031 [
+				hide			applyChanges ;
+				setfocus		vidrestart_yes ;
+]

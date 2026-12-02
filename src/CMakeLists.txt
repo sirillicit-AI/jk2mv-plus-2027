@@ -3,8 +3,43 @@ if(NOT InMV)
 	message(FATAL_ERROR "Use the top-level cmake script!")
 endif(NOT InMV)
 
+set(menuSdkSource "${CMAKE_CURRENT_SOURCE_DIR}/mvsdk")
+if(BuildMVMP)
+	# The native main menu and in-game UI QVM use the same patched SDK source.
+	find_package(Git REQUIRED)
+	set(originalSdkSource "${menuSdkSource}")
+	set(menuSdkSource "${CMAKE_CURRENT_BINARY_DIR}/menu-sdk")
+	set(menuSdkPatch "${CMAKE_CURRENT_SOURCE_DIR}/patches/mvsdk-video-menu.patch")
+	file(GLOB_RECURSE menuSdkInputs "${originalSdkSource}/*")
+	set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${menuSdkInputs} "${menuSdkPatch}")
+	file(REMOVE_RECURSE "${menuSdkSource}")
+	file(COPY "${originalSdkSource}/" DESTINATION "${menuSdkSource}" PATTERN ".git" EXCLUDE)
+	execute_process(COMMAND "${CMAKE_COMMAND}" -E env "GIT_CEILING_DIRECTORIES=${CMAKE_CURRENT_BINARY_DIR}"
+		"${GIT_EXECUTABLE}" apply "${menuSdkPatch}"
+		WORKING_DIRECTORY "${menuSdkSource}"
+		RESULT_VARIABLE menuPatchResult
+		ERROR_VARIABLE menuPatchError)
+	if(NOT menuPatchResult EQUAL 0)
+		message(FATAL_ERROR "Could not apply the menu patch: ${menuPatchError}")
+	endif()
+
+	execute_process(COMMAND "${GIT_EXECUTABLE}" rev-parse --absolute-git-dir
+		WORKING_DIRECTORY "${originalSdkSource}"
+		RESULT_VARIABLE sdkGitResult
+		OUTPUT_VARIABLE sdkGitDir
+		OUTPUT_STRIP_TRAILING_WHITESPACE
+		ERROR_QUIET)
+	if(sdkGitResult EQUAL 0)
+		file(RELATIVE_PATH sdkGitRelative "${menuSdkSource}" "${sdkGitDir}")
+		file(WRITE "${menuSdkSource}/.git" "gitdir: ${sdkGitRelative}\n")
+	endif()
+endif()
+
 if(BuildMVSDK)
-	add_subdirectory("mvsdk")
+	add_subdirectory("${menuSdkSource}" "mvsdk")
+elseif(BuildMVMP)
+	set(MVSDK_VERSION "UNKNOWN")
+	configure_file("${menuSdkSource}/code/mvsdk_setup.h.in" "${CMAKE_BINARY_DIR}/mvsdk_setup.h" @ONLY)
 endif()
 
 if (BuildMVMP OR BuildMVDED)
@@ -528,41 +563,40 @@ if (BuildMVMP)
 		add_dependencies(${MVMP} assetsmv2)
 	endif()
 
-	# mvmenu is now built from source conainted in the mvsdk submodule
 	set(MVMENUDefines "GAME_EXPORTS")
 	set(MVMENUDefines "JK2MV_MENU")
 	set(MVMENUIncludeDirs ${MVGLOBALIncludeDirs})
 
 	set(MVMENUFiles
-		"mvsdk/code/api/mvapi.h"
+		"${menuSdkSource}/code/api/mvapi.h"
 
-		"mvsdk/code/ui/keycodes.h"
-		"mvsdk/code/ui/ui_force.h"
-		"mvsdk/code/ui/ui_local.h"
-		"mvsdk/code/ui/ui_public.h"
-		"mvsdk/code/ui/ui_shared.h"
-		"mvsdk/code/ui/ui_multiversion.h"
-		"mvsdk/code/ui/ui_multiversion_syscalls.h"
+		"${menuSdkSource}/code/ui/keycodes.h"
+		"${menuSdkSource}/code/ui/ui_force.h"
+		"${menuSdkSource}/code/ui/ui_local.h"
+		"${menuSdkSource}/code/ui/ui_public.h"
+		"${menuSdkSource}/code/ui/ui_shared.h"
+		"${menuSdkSource}/code/ui/ui_multiversion.h"
+		"${menuSdkSource}/code/ui/ui_multiversion_syscalls.h"
 
-		"mvsdk/code/game/bg_weapons.h"
-		"mvsdk/code/game/q_shared.h"
-		"mvsdk/code/game/bg_multiversion.h"
+		"${menuSdkSource}/code/game/bg_weapons.h"
+		"${menuSdkSource}/code/game/q_shared.h"
+		"${menuSdkSource}/code/game/bg_multiversion.h"
 
-		"mvsdk/code/ui/ui_main.c" # keep this on top (qvm compiler needs VM_Main as the first compiled function)
-		"mvsdk/code/ui/ui_atoms.c"
-		"mvsdk/code/ui/ui_force.c"
-		"mvsdk/code/ui/ui_gameinfo.c"
-		"mvsdk/code/ui/ui_shared.c"
-		"mvsdk/code/ui/ui_multiversion.c"
+		"${menuSdkSource}/code/ui/ui_main.c" # keep this on top (qvm compiler needs VM_Main as the first compiled function)
+		"${menuSdkSource}/code/ui/ui_atoms.c"
+		"${menuSdkSource}/code/ui/ui_force.c"
+		"${menuSdkSource}/code/ui/ui_gameinfo.c"
+		"${menuSdkSource}/code/ui/ui_shared.c"
+		"${menuSdkSource}/code/ui/ui_multiversion.c"
 
-		"mvsdk/code/game/bg_misc.c"
-		"mvsdk/code/game/bg_weapons.c"
-		"mvsdk/code/game/q_math.c"
-		"mvsdk/code/game/q_shared.c"
-		"mvsdk/code/ui/ui_multiversion_syscalls.c"
-		"mvsdk/code/game/bg_multiversion.c"
+		"${menuSdkSource}/code/game/bg_misc.c"
+		"${menuSdkSource}/code/game/bg_weapons.c"
+		"${menuSdkSource}/code/game/q_math.c"
+		"${menuSdkSource}/code/game/q_shared.c"
+		"${menuSdkSource}/code/ui/ui_multiversion_syscalls.c"
+		"${menuSdkSource}/code/game/bg_multiversion.c"
 
-		"mvsdk/code/ui/ui_syscalls.c"
+		"${menuSdkSource}/code/ui/ui_syscalls.c"
 	)
 
 	add_library(${MVMENU} SHARED ${MVMENUFiles})

@@ -1,0 +1,290 @@
+diff --git i/code/ui/ui_main.c w/code/ui/ui_main.c
+index 5caa474..d2a570a 100644
+--- i/code/ui/ui_main.c
++++ w/code/ui/ui_main.c
+@@ -4508,9 +4508,33 @@ you to discard your changes if you did something you didnt want
+ */
+ void UI_UpdateVideoSetup ( void )
+ {
+-	trap_Cvar_Set ( "r_mode", UI_Cvar_VariableString ( "ui_r_mode" ) );
+-	trap_Cvar_Set ( "r_aspectratio", UI_Cvar_VariableString("ui_r_aspectratio"));
+-	trap_Cvar_Set ( "r_fullscreen", UI_Cvar_VariableString ( "ui_r_fullscreen" ) );
++	if (menuInJK2MV) {
++		char resolution[32];
++		int displayMode = (int)trap_Cvar_VariableValue("ui_r_displaymode");
++		int width, height;
++		const char *heightPart;
++
++		trap_Cvar_VariableStringBuffer("ui_r_resolution", resolution, sizeof(resolution));
++		if (!Q_stricmp(resolution, "desktop")) {
++			trap_Cvar_SetValue("r_mode", -2);
++		} else if ((int)trap_Cvar_VariableValue("r_mode") == -2 ||
++				Q_stricmp(resolution, UI_Cvar_VariableString("r_requestedMode"))) {
++			heightPart = strchr(resolution, 'x');
++			width = atoi(resolution);
++			height = heightPart ? atoi(heightPart + 1) : 0;
++			if (width > 0 && width <= 32768 && height > 0 && height <= 32768) {
++				trap_Cvar_SetValue("r_customwidth", width);
++				trap_Cvar_SetValue("r_customheight", height);
++				trap_Cvar_SetValue("r_mode", -1);
++			}
++		}
++		trap_Cvar_SetValue("r_fullscreen", displayMode == 1);
++		trap_Cvar_SetValue("r_noborder", displayMode == 2);
++	} else {
++		trap_Cvar_Set("r_mode", UI_Cvar_VariableString("ui_r_mode"));
++		trap_Cvar_Set("r_aspectratio", UI_Cvar_VariableString("ui_r_aspectratio"));
++		trap_Cvar_Set("r_fullscreen", UI_Cvar_VariableString("ui_r_fullscreen"));
++	}
+ 	trap_Cvar_Set ( "r_colorbits", UI_Cvar_VariableString ( "ui_r_colorbits" ) );
+ 	trap_Cvar_Set ( "r_lodbias", UI_Cvar_VariableString ( "ui_r_lodbias" ) );
+ 	trap_Cvar_Set ( "r_picmip", UI_Cvar_VariableString ( "ui_r_picmip" ) );
+@@ -4580,6 +4604,21 @@ void UI_GetVideoSetup ( void )
+ 	trap_Cvar_Set ( "ui_cg_shadows", UI_Cvar_VariableString ( "cg_shadows" ) );
+ 	trap_Cvar_Set ( "ui_r_modified", "0" );
+ 
++	if (menuInJK2MV) {
++		int mode = (int)trap_Cvar_VariableValue("r_mode");
++		int displayMode = trap_Cvar_VariableValue("r_fullscreen") ? 1 :
++			(trap_Cvar_VariableValue("r_noborder") ? 2 : 0);
++
++		trap_Cvar_Register(NULL, "ui_r_resolution", "desktop", CVAR_ROM | CVAR_INTERNAL);
++		trap_Cvar_Register(NULL, "ui_r_displaymode", "0", CVAR_ROM | CVAR_INTERNAL);
++		trap_Cvar_SetValue("ui_r_displaymode", displayMode);
++		if (mode == -2) {
++			trap_Cvar_Set("ui_r_resolution", "desktop");
++		} else {
++			trap_Cvar_Set("ui_r_resolution", UI_Cvar_VariableString("r_requestedMode"));
++		}
++	}
++
+ 	// screen resolutions
+ 	trap_Cvar_Register(NULL, "ui_r_aspectratio", "0", CVAR_ROM | CVAR_INTERNAL);
+ 	trap_Cvar_Set("ui_r_aspectratio", UI_Cvar_VariableString("r_aspectratio"));
+diff --git i/code/ui/ui_shared.c w/code/ui/ui_shared.c
+index 0c34c61..bcd2fc4 100644
+--- i/code/ui/ui_shared.c
++++ w/code/ui/ui_shared.c
+@@ -2545,6 +2545,60 @@ qboolean Item_YesNo_HandleKey(itemDef_t *item, int key) {
+ 
+ }
+ 
++// Options are rebuilt from current renderer data so moving the game to another
++// monitor updates the selector without reloading the menus.
++static const char *Item_DisplayResolution(itemDef_t *item, int direction) {
++	char current[32], modes[MAX_STRING_CHARS], desktop[32];
++	const char *options[MAX_STRING_CHARS / 4 + 2];
++	char *mode, *next;
++	int count = 1, selected = -1;
++
++	DC->getCVarString(item->cvar, current, sizeof(current));
++	if (!direction) {
++		if (Q_stricmp(current, "desktop"))
++			return va("%s", current);
++		DC->getCVarString("r_desktopMode", desktop, sizeof(desktop));
++		return *desktop ? va("Desktop (%s)", desktop) : "Desktop";
++	}
++
++	options[0] = "desktop";
++	if (!Q_stricmp(current, options[0]))
++		selected = 0;
++
++	DC->getCVarString("r_availableModes", modes, sizeof(modes));
++	for (mode = modes; mode && *mode && count < (int)ARRAY_LEN(options); mode = next) {
++		next = strchr(mode, ' ');
++		if (next)
++			*next++ = '\0';
++		if (!Q_stricmp(current, mode))
++			selected = count;
++		options[count++] = mode;
++	}
++
++	if (selected < 0)
++		selected = direction > 0 ? count - 1 : 0;
++	return va("%s", options[(selected + direction + count) % count]);
++}
++
++static const char *Item_Anisotropy(itemDef_t *item, int direction) {
++	int maximum = (int)Com_Clamp(0, 1024, DC->getCVarValue("r_ext_texture_filter_anisotropic_avail"));
++	int current = (int)DC->getCVarValue(item->cvar);
++	int previous = 0, highest = 0, value;
++
++	if (!direction)
++		return maximum < 2 ? "Unavailable" : current < 2 ? "Off" :
++			va("%dx", current > maximum ? maximum : current);
++
++	for (value = 2; value <= maximum; value *= 2) {
++		highest = value;
++		if (direction > 0 && value > current)
++			return va("%d", value);
++		if (value < current)
++			previous = value;
++	}
++	return va("%d", direction > 0 ? 0 : current < 2 ? highest : previous);
++}
++
+ int Item_Multi_CountSettings(itemDef_t *item) {
+ 	multiDef_t *multiPtr = (multiDef_t*)item->typeData;
+ 	if (multiPtr == NULL) {
+@@ -2579,11 +2633,23 @@ int Item_Multi_FindCvarByValue(itemDef_t *item) {
+ 	return 0;
+ }
+ 
++static qboolean Item_IsDisplayResolution(const itemDef_t *item) {
++	return menuInJK2MV && item->cvar && !Q_stricmp(item->cvar, "ui_r_resolution");
++}
++
++static qboolean Item_IsAnisotropy(const itemDef_t *item) {
++	return menuInJK2MV && item->cvar && !Q_stricmp(item->cvar, "r_ext_texture_filter_anisotropic");
++}
++
+ const char *Item_Multi_Setting(itemDef_t *item) {
+ 	char buff[2048];
+ 	float value = 0;
+ 	int i;
+ 	multiDef_t *multiPtr = (multiDef_t*)item->typeData;
++	if (Item_IsDisplayResolution(item))
++		return Item_DisplayResolution(item, 0);
++	if (Item_IsAnisotropy(item))
++		return Item_Anisotropy(item, 0);
+ 	if (multiPtr) {
+ 		if (multiPtr->strDef) {
+ 	    DC->getCVarString(item->cvar, buff, sizeof(buff));
+@@ -2602,14 +2668,47 @@ const char *Item_Multi_Setting(itemDef_t *item) {
+  			}
+  		}
+ 	}
++	if (item->cvar && !Q_stricmp(item->cvar, "com_maxfps"))
++		return va("%d", (int)value);
+ 	return "";
+ }
+ 
+ qboolean Item_Multi_HandleKey(itemDef_t *item, int key) {
+ 	multiDef_t *multiPtr = (multiDef_t*)item->typeData;
++	if (Item_IsDisplayResolution(item) || Item_IsAnisotropy(item)) {
++		int direction;
++
++		if (!(item->window.flags & WINDOW_HASFOCUS) || !item->cvar)
++			return qfalse;
++		if (key == A_MOUSE1 || key == A_MOUSE2) {
++			if (!Rect_ContainsPoint(&item->window.rect, DC->cursorx, DC->cursory))
++				return qfalse;
++		}
++		switch (key) {
++			case A_MOUSE1:
++			case A_ENTER:
++			case A_CURSOR_RIGHT:
++				direction = 1;
++				break;
++			case A_MOUSE2:
++			case A_CURSOR_LEFT:
++				direction = -1;
++				break;
++			default:
++				return qfalse;
++		}
++		DC->setCVar(item->cvar, Item_IsDisplayResolution(item) ?
++			Item_DisplayResolution(item, direction) : Item_Anisotropy(item, direction));
++		return qtrue;
++	}
+ 	if (multiPtr) {
+-	  if (Rect_ContainsPoint(&item->window.rect, DC->cursorx, DC->cursory) && item->window.flags & WINDOW_HASFOCUS && item->cvar) {
+-			if (key == A_MOUSE1 || key == A_ENTER || key == A_MOUSE2 || key == A_MOUSE3) {
++	  qboolean video = menuInJK2MV && item->window.group &&
++		(!Q_stricmp(item->window.group, "video") || !Q_stricmp(item->window.group, "video2"));
++	  if ((item->window.flags & WINDOW_HASFOCUS) && item->cvar &&
++			(Rect_ContainsPoint(&item->window.rect, DC->cursorx, DC->cursory) ||
++			 (video && (key == A_ENTER || key == A_CURSOR_LEFT || key == A_CURSOR_RIGHT)))) {
++			if (key == A_MOUSE1 || key == A_ENTER || key == A_MOUSE2 || key == A_MOUSE3 ||
++					(video && (key == A_CURSOR_LEFT || key == A_CURSOR_RIGHT))) {
+ 				int current = Item_Multi_FindCvarByValue(item);
+ 				int max = Item_Multi_CountSettings(item) - 1;
+ 
+@@ -2617,7 +2716,7 @@ qboolean Item_Multi_HandleKey(itemDef_t *item, int key) {
+ 					max = 0;
+ 				}
+ 
+-				if (key == A_MOUSE2) {
++				if (key == A_MOUSE2 || key == A_CURSOR_LEFT) {
+ 					current--;
+ 				} else {
+ 					current++;
+@@ -3570,13 +3669,24 @@ void Item_SetTextExtents(itemDef_t *item, int *width, int *height, const char *t
+ 	}
+ }
+ 
++static qboolean Item_UsesVideoFocus(const itemDef_t *item) {
++	const char *group = item->window.group;
++	return menuInJK2MV && group &&
++		(!Q_stricmp(group, "video") || !Q_stricmp(group, "video2") ||
++		 !Q_stricmp(group, "setup_submenu"));
++}
++
+ void Item_TextColor(itemDef_t *item, vec4_t *newColor) {
+ 	vec4_t lowLight;
+ 	menuDef_t *parent = (menuDef_t*)item->parent;
+ 
+ 	Fade(&item->window.flags, &item->window.foreColor[3], parent->fadeClamp, &item->window.nextTime, parent->fadeCycle, qtrue, parent->fadeAmount);
+ 
+-	if (item->window.flags & WINDOW_HASFOCUS) {
++	if (Item_UsesVideoFocus(item)) {
++		float focus = item->videoFocus;
++		float eased = focus * focus * (3.0f - 2.0f * focus);
++		LerpColor(item->window.foreColor, parent->focusColor, *newColor, eased);
++	} else if (item->window.flags & WINDOW_HASFOCUS) {
+ 		lowLight[0] = 0.8f * parent->focusColor[0];
+ 		lowLight[1] = 0.8f * parent->focusColor[1];
+ 		lowLight[2] = 0.8f * parent->focusColor[2];
+@@ -3884,7 +3994,9 @@ void Item_Multi_Paint(itemDef_t *item) {
+ 	const char *text = "";
+ 	menuDef_t *parent = (menuDef_t*)item->parent;
+ 
+-	if (item->window.flags & WINDOW_HASFOCUS) {
++	if (Item_UsesVideoFocus(item)) {
++		Item_TextColor(item, &newColor);
++	} else if (item->window.flags & WINDOW_HASFOCUS) {
+ 		lowLight[0] = 0.8 * parent->focusColor[0]; 
+ 		lowLight[1] = 0.8 * parent->focusColor[1]; 
+ 		lowLight[2] = 0.8 * parent->focusColor[2]; 
+@@ -3894,13 +4006,13 @@ void Item_Multi_Paint(itemDef_t *item) {
+ 		memcpy(&newColor, &item->window.foreColor, sizeof(vec4_t));
+ 	}
+ 
+-	text = Item_Multi_Setting(item);
+-
+ 	if (item->text) {
+ 		Item_Text_Paint(item);
++		text = Item_Multi_Setting(item);
+ //		DC->drawText(item->textRect.x + item->textRect.w + 8, item->textRect.y, item->textscale, newColor, text, 0, 0, item->textStyle);
+ 		DC->drawText(item->textRect.x + item->textRect.w + 8, item->textRect.y, item->textscale, newColor, text, 0, 0, item->textStyle,item->iMenuFont);
+ 	} else {
++		text = Item_Multi_Setting(item);
+ //		DC->drawText(item->textRect.x, item->textRect.y, item->textscale, newColor, text, 0, 0, item->textStyle);
+ 		DC->drawText(item->textRect.x, item->textRect.y, item->textscale, newColor, text, 0, 0, item->textStyle,item->iMenuFont);
+ 	}
+@@ -4855,6 +4967,13 @@ void Item_Paint(itemDef_t *item)
+ 		return;
+ 	}
+ 
++	if (Item_UsesVideoFocus(item)) {
++		float step = Com_Clamp(0.0f, 1.0f, DC->frameTime / 140.0f);
++		if (!(item->window.flags & WINDOW_HASFOCUS))
++			step = -step;
++		item->videoFocus = Com_Clamp(0.0f, 1.0f, item->videoFocus + step);
++	}
++
+ 	if (item->window.flags & WINDOW_ORBITING) 
+ 	{
+ 		if (DC->realTime > item->window.nextTime) 
+diff --git i/code/ui/ui_shared.h w/code/ui/ui_shared.h
+index 49411c8..c320c1f 100644
+--- i/code/ui/ui_shared.h
++++ w/code/ui/ui_shared.h
+@@ -231,6 +231,7 @@ typedef struct itemDef_s {
+ 	float		textalignx;					// ( optional ) text alignment x coord
+ 	float		textaligny;					// ( optional ) text alignment x coord
+ 	float		textscale;					// scale percentage from 72pts
++	float		videoFocus;
+ 	int			textStyle;					// ( optional ) style, normal and shadowed are it for now
+ 	const char	*text;						// display text
+ 	const char	*text2;						// display text, 2nd line

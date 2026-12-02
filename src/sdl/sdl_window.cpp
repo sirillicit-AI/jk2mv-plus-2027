@@ -47,6 +47,7 @@ static cvar_t	*r_allowsoftwaregl;
 cvar_t			*r_gammamethod;
 
 static float GLimp_GetDisplayScale(int display);
+static void GLimp_DetectAvailableModes(int display);
 
 /*
 ** R_GetModeInfo
@@ -358,7 +359,9 @@ void WIN_Present( window_t *window )
 
 		if ( needToToggle )
 		{
-			fullscreen = r_fullscreen->integer ? SDL_WINDOW_FULLSCREEN : 0;
+			fullscreen = r_fullscreen->integer
+				? (r_mode->integer == -2 ? SDL_WINDOW_FULLSCREEN_DESKTOP : SDL_WINDOW_FULLSCREEN)
+				: 0;
 			sdlToggled = SDL_SetWindowFullscreen( screen, fullscreen ) >= 0;
 
 			// SDL_WM_ToggleFullScreen didn't work, so do it the slow way
@@ -389,11 +392,14 @@ void WIN_Present( window_t *window )
 void WIN_UpdateGLConfig( glconfig_t *glConfig ) {
 	// display index may change when moving window
 	int display = SDL_GetWindowDisplayIndex(screen);
+	bool displayChanged = displayIndex != display;
+	int previousWidth = glConfig->vidWidth, previousHeight = glConfig->vidHeight;
 
-	if (displayIndex != display)
+	if (displayChanged)
 	{
 		displayIndex = display;
 		displayBaseScale = GLimp_GetDisplayScale(display);
+		GLimp_DetectAvailableModes(display);
 	}
 
 	// OpenGL context drawable size may change on high dpi-enabled SDL
@@ -402,6 +408,16 @@ void WIN_UpdateGLConfig( glconfig_t *glConfig ) {
 	// moving window to another monitor with different scaling,
 	// changing scaling in display settings.
 	SDL_GL_GetDrawableSize(screen, &glConfig->vidWidth, &glConfig->vidHeight);
+	if (displayChanged || glConfig->vidWidth != previousWidth || glConfig->vidHeight != previousHeight)
+	{
+		SDL_DisplayMode currentMode;
+		glConfig->displayFrequency = display >= 0 &&
+			SDL_GetCurrentDisplayMode(display, &currentMode) == 0 ? currentMode.refresh_rate : 0;
+		const char *activeMode = glConfig->displayFrequency > 0
+			? va("%dx%d @ %d Hz", glConfig->vidWidth, glConfig->vidHeight, glConfig->displayFrequency)
+			: va("%dx%d", glConfig->vidWidth, glConfig->vidHeight);
+		Cvar_Set("r_activeMode", activeMode);
+	}
 	glConfig->displayScale = displayBaseScale * glConfig->vidHeight / glConfig->winHeight;
 }
 
@@ -436,31 +452,28 @@ static int QDECL GLimp_CompareModes( const void *a, const void *b )
 GLimp_DetectAvailableModes
 ===============
 */
-static bool GLimp_DetectAvailableModes(void)
+static void GLimp_DetectAvailableModes(int display)
 {
 	int i, j;
 	char buf[ MAX_STRING_CHARS ] = { 0 };
 	SDL_Rect *modes;
 	int numModes = 0;
 
-	int display = SDL_GetWindowDisplayIndex( screen );
-	if ( display < 0 )
-	{
-		Com_Printf( S_COLOR_YELLOW "WARNING: Couldn't get window display index, no resolutions detected: %s\n", SDL_GetError() );
-		return false;
+	SDL_DisplayMode desktopMode;
+
+	Cvar_Set("r_availableModes", "");
+	Cvar_Set("r_desktopMode", "");
+	if (display < 0)
+		return;
+
+	if (SDL_GetDesktopDisplayMode(display, &desktopMode) == 0 && desktopMode.h > 0) {
+		displayAspect = (float)desktopMode.w / desktopMode.h;
+		Cvar_Set("r_desktopMode", va("%dx%d", desktopMode.w, desktopMode.h));
 	}
 
-	SDL_DisplayMode windowMode;
-
-	if( SDL_GetWindowDisplayMode( screen, &windowMode ) < 0 )
-	{
-		Com_Printf( S_COLOR_YELLOW "WARNING: Couldn't get window display mode, no resolutions detected (%s).\n", SDL_GetError() );
-		return false;
-	}
-
-	int numDisplayModes = SDL_GetNumDisplayModes( display );
-	if ( numDisplayModes < 0 )
-		Com_Error( ERR_FATAL, "SDL_GetNumDisplayModes() FAILED (%s)", SDL_GetError() );
+	int numDisplayModes = SDL_GetNumDisplayModes(display);
+	if (numDisplayModes <= 0)
+		return;
 
 	modes = (SDL_Rect *)SDL_calloc( (size_t)numDisplayModes, sizeof( SDL_Rect ) );
 	if ( !modes )
@@ -473,14 +486,7 @@ static bool GLimp_DetectAvailableModes(void)
 		if( SDL_GetDisplayMode( display, i, &mode ) < 0 )
 			continue;
 
-		if( !mode.w || !mode.h )
-		{
-			Com_Printf( "Display supports any resolution\n" );
-			SDL_free( modes );
-			return true;
-		}
-
-		if( windowMode.format != mode.format )
+		if (mode.w <= 0 || mode.h <= 0)
 			continue;
 
 		// SDL can give the same resolution with different refresh rates.
@@ -520,7 +526,6 @@ static bool GLimp_DetectAvailableModes(void)
 	}
 
 	SDL_free( modes );
-	return true;
 }
 
 static float GLimp_GetDisplayScale(int display)
@@ -559,6 +564,19 @@ static float GLimp_GetDisplayScale(int display)
 GLimp_SetMode
 ===============
 */
+static bool GLimp_EnterFullscreen(SDL_Window *window, int mode, int width, int height)
+{
+	if (mode == -2)
+		return SDL_SetWindowFullscreen(window, SDL_WINDOW_FULLSCREEN_DESKTOP) == 0;
+
+	SDL_DisplayMode requested = {};
+	requested.w = width;
+	requested.h = height;
+	requested.refresh_rate = r_displayRefresh->integer;
+	return SDL_SetWindowDisplayMode(window, &requested) == 0 &&
+		SDL_SetWindowFullscreen(window, SDL_WINDOW_FULLSCREEN) == 0;
+}
+
 static rserr_t GLimp_SetMode(glconfig_t *glConfig, const windowDesc_t *windowDesc, const char *windowTitle, int mode, qboolean fullscreen, qboolean noborder)
 {
 	int perChannelColorBits;
@@ -665,18 +683,11 @@ static rserr_t GLimp_SetMode(glconfig_t *glConfig, const windowDesc_t *windowDes
 		y = SDL_WINDOWPOS_CENTERED_DISPLAY( display );
 	}
 
-	if( fullscreen )
-	{
-		flags |= SDL_WINDOW_FULLSCREEN;
-		glConfig->isFullscreen = qtrue;
-	}
-	else
-	{
-		if( noborder )
-			flags |= SDL_WINDOW_BORDERLESS;
-
-		glConfig->isFullscreen = qfalse;
-	}
+	glConfig->isFullscreen = fullscreen;
+	if (fullscreen)
+		flags = (flags & ~SDL_WINDOW_SHOWN) | SDL_WINDOW_HIDDEN;
+	else if (noborder)
+		flags |= SDL_WINDOW_BORDERLESS;
 
 	colorBits = r_colorbits->integer;
 	if ((!colorBits) || (colorBits >= 32))
@@ -834,32 +845,21 @@ static rserr_t GLimp_SetMode(glconfig_t *glConfig, const windowDesc_t *windowDes
 			SDL_SetWindowIcon(screen, icon);
 #endif
 
-			if( fullscreen )
+			if (fullscreen && !GLimp_EnterFullscreen(screen, mode, winWidth, winHeight))
 			{
-				SDL_DisplayMode mode;
-
-				switch( testColorBits )
-				{
-					case 16: mode.format = SDL_PIXELFORMAT_RGB565; break;
-					case 24: mode.format = SDL_PIXELFORMAT_RGB24;  break;
-					default: Com_DPrintf( "testColorBits is %d, can't fullscreen\n", testColorBits ); continue;
-				}
-
-				mode.w = winWidth;
-				mode.h = winHeight;
-				mode.refresh_rate = glConfig->displayFrequency = r_displayRefresh->integer;
-				mode.driverdata = NULL;
-
-				if( SDL_SetWindowDisplayMode( screen, &mode ) < 0 )
-				{
-					Com_DPrintf( "SDL_SetWindowDisplayMode failed: %s\n", SDL_GetError( ) );
-					continue;
-				}
+				Com_DPrintf("Could not enter fullscreen: %s\n", SDL_GetError());
+				SDL_DestroyWindow(screen);
+				screen = NULL;
+				continue;
 			}
+			if (fullscreen)
+				SDL_ShowWindow(screen);
 
 			if( ( opengl_context = SDL_GL_CreateContext( screen ) ) == NULL )
 			{
-				Com_Printf( "SDL_GL_CreateContext failed: %s\n", SDL_GetError( ) );
+				Com_Printf( "SDL_GL_CreateContext failed: %s\n", SDL_GetError() );
+				SDL_DestroyWindow(screen);
+				screen = NULL;
 				continue;
 			}
 
@@ -884,30 +884,31 @@ static rserr_t GLimp_SetMode(glconfig_t *glConfig, const windowDesc_t *windowDes
 	}
 	else
 	{
-		// Just create a regular window
-		if( ( screen = SDL_CreateWindow( windowTitle, x, y,
-				winWidth, winHeight, flags ) ) == NULL )
+		screen = SDL_CreateWindow(windowTitle, x, y, winWidth, winHeight, flags);
+		if (!screen)
 		{
-			Com_DPrintf( "SDL_CreateWindow failed: %s\n", SDL_GetError( ) );
+			Com_DPrintf("SDL_CreateWindow failed: %s\n", SDL_GetError());
+			SDL_FreeSurface(icon);
+			return RSERR_UNKNOWN;
 		}
-		else
-		{
 #ifndef MACOS_X
-			SDL_SetWindowIcon(screen, icon);
+		SDL_SetWindowIcon(screen, icon);
 #endif
-
-			if( fullscreen )
-			{
-				if( SDL_SetWindowDisplayMode( screen, NULL ) < 0 )
-				{
-					Com_DPrintf( "SDL_SetWindowDisplayMode failed: %s\n", SDL_GetError( ) );
-				}
-			}
+		if (fullscreen && !GLimp_EnterFullscreen(screen, mode, winWidth, winHeight))
+		{
+			Com_DPrintf("Could not enter fullscreen: %s\n", SDL_GetError());
+			SDL_DestroyWindow(screen);
+			screen = NULL;
+			SDL_FreeSurface(icon);
+			return RSERR_UNKNOWN;
 		}
+		if (fullscreen)
+			SDL_ShowWindow(screen);
 	}
 
 	glConfig->winWidth = winWidth;
 	glConfig->winHeight = winHeight;
+	Cvar_Set("r_requestedMode", va("%dx%d", winWidth, winHeight));
 
 	displayIndex = -1;
 	WIN_UpdateGLConfig( glConfig );
@@ -917,11 +918,6 @@ static rserr_t GLimp_SetMode(glconfig_t *glConfig, const windowDesc_t *windowDes
 	Com_Printf("...display scale: %d%%\n", (int)roundf(glConfig->displayScale * 100.0f));
 
 	SDL_FreeSurface(icon);
-
-	if (!GLimp_DetectAvailableModes())
-	{
-		return RSERR_UNKNOWN;
-	}
 
 	return RSERR_OK;
 }
@@ -1018,6 +1014,9 @@ window_t WIN_Init( const windowDesc_t *windowDesc, glconfig_t *glConfig )
 	r_allowsoftwaregl	= Cvar_Get( "r_allowsoftwaregl",	"0",		CVAR_ARCHIVE | CVAR_GLOBAL | CVAR_LATCH );
 	r_gammamethod		= Cvar_Get( "r_gammamethod",		"2",		CVAR_ARCHIVE | CVAR_GLOBAL | CVAR_LATCH );
 	Cvar_Get( "r_availableModes", "", CVAR_ROM );
+	Cvar_Get( "r_desktopMode", "", CVAR_ROM );
+	Cvar_Get( "r_activeMode", "", CVAR_ROM );
+	Cvar_Get( "r_requestedMode", "", CVAR_ROM );
 
 	// Create the window and set up the context
 	if(!GLimp_StartDriverAndSetMode( glConfig, windowDesc, r_mode->integer,
