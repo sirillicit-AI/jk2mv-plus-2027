@@ -1,4 +1,11 @@
-# JK2MV
+# JK2MV+ 2027
+
+JK2MV+ 2027 is a public fork of JK2MV for Jedi Knight II: Jedi Outcast multiplayer. The project starts with a Linux and Steam setup tested against JK2MV 1.4.1. Players supply their own copy of Jedi Outcast and its game data.
+
+The roadmap records the local changes and proposed work for the first public build. [Project roadmap](../../blob/jedi-outcast-roadmap/ROADMAP.md)
+
+## Upstream JK2MV
+
 https://jk2mv.org
 
 JK2MV (Multi Version) is a modification for Jedi Knight II: Jedi Outcast. It supports all three game versions and comes with various features and optimizations.
