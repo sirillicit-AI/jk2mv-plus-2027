@@ -2,7 +2,7 @@
 
 JK2MV+ 2027 is a public fork of JK2MV for Jedi Knight II: Jedi Outcast multiplayer. The project starts with a Linux and Steam setup tested against JK2MV 1.4.1. Players supply their own copy of Jedi Outcast and its game data.
 
-The roadmap records the local changes and proposed work for the first public build. [Project roadmap](../../blob/jedi-outcast-roadmap/ROADMAP.md)
+The roadmap records the local changes and proposed work for the first public build. [Project roadmap](https://github.com/sirillicit-AI/jk2mv-plus-2027/blob/jedi-outcast-roadmap/ROADMAP.md)
 
 ## Upstream JK2MV
 
