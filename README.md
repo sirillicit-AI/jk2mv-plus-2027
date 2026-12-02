@@ -4,6 +4,12 @@ JK2MV+ 2027 is a public fork of JK2MV for Jedi Knight II: Jedi Outcast multiplay
 
 The roadmap records the local changes and proposed work for the first public build. [Project roadmap](https://github.com/sirillicit-AI/jk2mv-plus-2027/blob/jedi-outcast-roadmap/ROADMAP.md)
 
+## Character Creator preview
+
+The Linux x86-64 preview bundles the outfit editor, Reborn 1337 Precision, the Bespin Streets material pack, and the animated HUD. The editor is on the multiplayer home screen and in the in-match Setup menu.
+
+[Download the public preview](https://github.com/sirillicit-AI/jk2mv-plus-2027/releases/tag/character-creator-preview-1) · [Installation and server compatibility](https://github.com/sirillicit-AI/jk2mv-plus-2027/blob/character-creator/mods/README.md)
+
 ## Upstream JK2MV
 
 https://jk2mv.org
