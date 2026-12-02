@@ -18,6 +18,12 @@ The `video-menu` branch replaces the fixed aspect-ratio lists with modes reporte
 
 Linux testing covered a full renderer restart at 1152×864 on native Wayland, desktop fullscreen at 1920×1080 and a borderless window. XWayland on the test desktop returned to the desktop resolution after an exclusive-mode switch. Public server and mod compatibility testing remains open. [Video menu branch](https://github.com/sirillicit-AI/jk2mv-plus-2027/tree/video-menu)
 
+### Known issue on Omarchy and Hyprland
+
+On the maintainer’s Omarchy setup, launching Steam multiplayer from a scrolling or floating workspace can open JK2MV+ in a window even when fullscreen is selected. Video settings can then behave unexpectedly. The compositor layout is part of the reproduction steps. The cause and behavior on other Hyprland setups are unverified.
+
+To reproduce, select Fullscreen in Setup → Video, quit the game, switch the workspace to scrolling or floating, then use Steam’s Launch Multiplayer option. Compare the initial window state and the Current Resolution readout with the saved settings.
+
 ## Proposed 2027 milestones
 
 - [ ] Package a reproducible Linux install that detects a player's Steam game archives, registers the desktop launcher and provides a clean uninstall.
