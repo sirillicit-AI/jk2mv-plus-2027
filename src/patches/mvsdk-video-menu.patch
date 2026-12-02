@@ -1,5 +1,18 @@
+diff --git i/code/CMakeLists.txt w/code/CMakeLists.txt
+index 35b3635..83b2de6 100644
+--- i/code/CMakeLists.txt
++++ w/code/CMakeLists.txt
+@@ -108,7 +108,7 @@ if(BuildQVMs)
+ 		add_zip_command(${CMAKE_CURRENT_BINARY_DIR}/assetsmv2.pk3 ${OUTFILE}
+ 			DIR "${CMAKE_CURRENT_BINARY_DIR}"
+ 			FILES "${AssetsFiles}"
+-			DEPENDS qvms
++			DEPENDS qvms ${menuSdkInputs} ${menuSdkPatch}
+ 		)
+ 
+ 		add_custom_target(assetsmv2 DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/assetsmv2.pk3")
 diff --git i/code/ui/ui_main.c w/code/ui/ui_main.c
-index 5caa474..d2a570a 100644
+index 5caa474..30ea817 100644
 --- i/code/ui/ui_main.c
 +++ w/code/ui/ui_main.c
 @@ -4508,9 +4508,33 @@ you to discard your changes if you did something you didnt want
@@ -9,7 +22,7 @@ index 5caa474..d2a570a 100644
 -	trap_Cvar_Set ( "r_mode", UI_Cvar_VariableString ( "ui_r_mode" ) );
 -	trap_Cvar_Set ( "r_aspectratio", UI_Cvar_VariableString("ui_r_aspectratio"));
 -	trap_Cvar_Set ( "r_fullscreen", UI_Cvar_VariableString ( "ui_r_fullscreen" ) );
-+	if (menuInJK2MV) {
++	if (uiHasDisplayModes) {
 +		char resolution[32];
 +		int displayMode = (int)trap_Cvar_VariableValue("ui_r_displaymode");
 +		int width, height;
@@ -39,11 +52,12 @@ index 5caa474..d2a570a 100644
  	trap_Cvar_Set ( "r_colorbits", UI_Cvar_VariableString ( "ui_r_colorbits" ) );
  	trap_Cvar_Set ( "r_lodbias", UI_Cvar_VariableString ( "ui_r_lodbias" ) );
  	trap_Cvar_Set ( "r_picmip", UI_Cvar_VariableString ( "ui_r_picmip" ) );
-@@ -4580,6 +4604,21 @@ void UI_GetVideoSetup ( void )
+@@ -4580,6 +4604,22 @@ void UI_GetVideoSetup ( void )
  	trap_Cvar_Set ( "ui_cg_shadows", UI_Cvar_VariableString ( "cg_shadows" ) );
  	trap_Cvar_Set ( "ui_r_modified", "0" );
  
-+	if (menuInJK2MV) {
++	uiHasDisplayModes = *UI_Cvar_VariableString("r_requestedMode") != '\0';
++	if (uiHasDisplayModes) {
 +		int mode = (int)trap_Cvar_VariableValue("r_mode");
 +		int displayMode = trap_Cvar_VariableValue("r_fullscreen") ? 1 :
 +			(trap_Cvar_VariableValue("r_noborder") ? 2 : 0);
@@ -62,10 +76,18 @@ index 5caa474..d2a570a 100644
  	trap_Cvar_Register(NULL, "ui_r_aspectratio", "0", CVAR_ROM | CVAR_INTERNAL);
  	trap_Cvar_Set("ui_r_aspectratio", UI_Cvar_VariableString("r_aspectratio"));
 diff --git i/code/ui/ui_shared.c w/code/ui/ui_shared.c
-index 0c34c61..bcd2fc4 100644
+index 0c34c61..ddb165a 100644
 --- i/code/ui/ui_shared.c
 +++ w/code/ui/ui_shared.c
-@@ -2545,6 +2545,60 @@ qboolean Item_YesNo_HandleKey(itemDef_t *item, int key) {
+@@ -28,6 +28,7 @@ static void *captureData = NULL;
+ static itemDef_t *itemCapture = NULL;   // item that has the mouse captured ( if any )
+ 
+ static displayContextDef_t *DC = NULL;
++qboolean uiHasDisplayModes = qfalse;
+ 
+ static qboolean g_waitingForKey = qfalse;
+ static qboolean g_editingField = qfalse;
+@@ -2545,6 +2546,60 @@ qboolean Item_YesNo_HandleKey(itemDef_t *item, int key) {
  
  }
  
@@ -126,16 +148,16 @@ index 0c34c61..bcd2fc4 100644
  int Item_Multi_CountSettings(itemDef_t *item) {
  	multiDef_t *multiPtr = (multiDef_t*)item->typeData;
  	if (multiPtr == NULL) {
-@@ -2579,11 +2633,23 @@ int Item_Multi_FindCvarByValue(itemDef_t *item) {
+@@ -2579,11 +2634,23 @@ int Item_Multi_FindCvarByValue(itemDef_t *item) {
  	return 0;
  }
  
 +static qboolean Item_IsDisplayResolution(const itemDef_t *item) {
-+	return menuInJK2MV && item->cvar && !Q_stricmp(item->cvar, "ui_r_resolution");
++	return uiHasDisplayModes && item->cvar && !Q_stricmp(item->cvar, "ui_r_resolution");
 +}
 +
 +static qboolean Item_IsAnisotropy(const itemDef_t *item) {
-+	return menuInJK2MV && item->cvar && !Q_stricmp(item->cvar, "r_ext_texture_filter_anisotropic");
++	return uiHasDisplayModes && item->cvar && !Q_stricmp(item->cvar, "r_ext_texture_filter_anisotropic");
 +}
 +
  const char *Item_Multi_Setting(itemDef_t *item) {
@@ -150,7 +172,7 @@ index 0c34c61..bcd2fc4 100644
  	if (multiPtr) {
  		if (multiPtr->strDef) {
  	    DC->getCVarString(item->cvar, buff, sizeof(buff));
-@@ -2602,14 +2668,47 @@ const char *Item_Multi_Setting(itemDef_t *item) {
+@@ -2602,14 +2669,47 @@ const char *Item_Multi_Setting(itemDef_t *item) {
   			}
   		}
  	}
@@ -190,7 +212,7 @@ index 0c34c61..bcd2fc4 100644
  	if (multiPtr) {
 -	  if (Rect_ContainsPoint(&item->window.rect, DC->cursorx, DC->cursory) && item->window.flags & WINDOW_HASFOCUS && item->cvar) {
 -			if (key == A_MOUSE1 || key == A_ENTER || key == A_MOUSE2 || key == A_MOUSE3) {
-+	  qboolean video = menuInJK2MV && item->window.group &&
++	  qboolean video = uiHasDisplayModes && item->window.group &&
 +		(!Q_stricmp(item->window.group, "video") || !Q_stricmp(item->window.group, "video2"));
 +	  if ((item->window.flags & WINDOW_HASFOCUS) && item->cvar &&
 +			(Rect_ContainsPoint(&item->window.rect, DC->cursorx, DC->cursory) ||
@@ -200,7 +222,7 @@ index 0c34c61..bcd2fc4 100644
  				int current = Item_Multi_FindCvarByValue(item);
  				int max = Item_Multi_CountSettings(item) - 1;
  
-@@ -2617,7 +2716,7 @@ qboolean Item_Multi_HandleKey(itemDef_t *item, int key) {
+@@ -2617,7 +2717,7 @@ qboolean Item_Multi_HandleKey(itemDef_t *item, int key) {
  					max = 0;
  				}
  
@@ -209,13 +231,13 @@ index 0c34c61..bcd2fc4 100644
  					current--;
  				} else {
  					current++;
-@@ -3570,13 +3669,24 @@ void Item_SetTextExtents(itemDef_t *item, int *width, int *height, const char *t
+@@ -3570,13 +3670,24 @@ void Item_SetTextExtents(itemDef_t *item, int *width, int *height, const char *t
  	}
  }
  
 +static qboolean Item_UsesVideoFocus(const itemDef_t *item) {
 +	const char *group = item->window.group;
-+	return menuInJK2MV && group &&
++	return uiHasDisplayModes && group &&
 +		(!Q_stricmp(group, "video") || !Q_stricmp(group, "video2") ||
 +		 !Q_stricmp(group, "setup_submenu"));
 +}
@@ -235,7 +257,7 @@ index 0c34c61..bcd2fc4 100644
  		lowLight[0] = 0.8f * parent->focusColor[0];
  		lowLight[1] = 0.8f * parent->focusColor[1];
  		lowLight[2] = 0.8f * parent->focusColor[2];
-@@ -3884,7 +3994,9 @@ void Item_Multi_Paint(itemDef_t *item) {
+@@ -3884,7 +3995,9 @@ void Item_Multi_Paint(itemDef_t *item) {
  	const char *text = "";
  	menuDef_t *parent = (menuDef_t*)item->parent;
  
@@ -246,7 +268,7 @@ index 0c34c61..bcd2fc4 100644
  		lowLight[0] = 0.8 * parent->focusColor[0]; 
  		lowLight[1] = 0.8 * parent->focusColor[1]; 
  		lowLight[2] = 0.8 * parent->focusColor[2]; 
-@@ -3894,13 +4006,13 @@ void Item_Multi_Paint(itemDef_t *item) {
+@@ -3894,13 +4007,13 @@ void Item_Multi_Paint(itemDef_t *item) {
  		memcpy(&newColor, &item->window.foreColor, sizeof(vec4_t));
  	}
  
@@ -262,7 +284,7 @@ index 0c34c61..bcd2fc4 100644
  //		DC->drawText(item->textRect.x, item->textRect.y, item->textscale, newColor, text, 0, 0, item->textStyle);
  		DC->drawText(item->textRect.x, item->textRect.y, item->textscale, newColor, text, 0, 0, item->textStyle,item->iMenuFont);
  	}
-@@ -4855,6 +4967,13 @@ void Item_Paint(itemDef_t *item)
+@@ -4855,6 +4968,13 @@ void Item_Paint(itemDef_t *item)
  		return;
  	}
  
@@ -277,7 +299,7 @@ index 0c34c61..bcd2fc4 100644
  	{
  		if (DC->realTime > item->window.nextTime) 
 diff --git i/code/ui/ui_shared.h w/code/ui/ui_shared.h
-index 49411c8..c320c1f 100644
+index 49411c8..b0ff7e3 100644
 --- i/code/ui/ui_shared.h
 +++ w/code/ui/ui_shared.h
 @@ -231,6 +231,7 @@ typedef struct itemDef_s {
@@ -288,3 +310,10 @@ index 49411c8..c320c1f 100644
  	int			textStyle;					// ( optional ) style, normal and shadowed are it for now
  	const char	*text;						// display text
  	const char	*text2;						// display text, 2nd line
+@@ -509,5 +510,6 @@ unsigned int trap_AnyLanguage_ReadCharFromString_1_04( const char *psText, int *
+ int Item_ListBox_MaxScroll(itemDef_t *item);
+ 
+ extern qboolean menuInJK2MV;
++extern qboolean uiHasDisplayModes;
+ 
+ #endif
