@@ -1,0 +1,32 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH='' cd "$(dirname "$0")" && pwd)
+data=${JK2_DATA_DIR:-}
+if [ -z "$data" ]; then
+    for candidate in \
+        "$HOME/.local/share/Steam/steamapps/common/Jedi Outcast/GameData/base" \
+        "$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/common/Jedi Outcast/GameData/base"
+    do
+        if [ -f "$candidate/assets0.pk3" ]; then
+            data=$candidate
+            break
+        fi
+    done
+fi
+if [ ! -d "$data" ]; then
+    printf '%s\n' 'Set JK2_DATA_DIR to the GameData/base folder from your Jedi Outcast installation.' >&2
+    exit 1
+fi
+data=$(CDPATH='' cd "$data" && pwd)
+base="$root/share/jk2mv/base"
+for number in 0 1 2 5; do
+    name="assets$number.pk3"
+    if [ ! -r "$data/$name" ]; then
+        printf 'Missing game archive %s in %s\n' "$name" "$data" >&2
+        exit 1
+    fi
+    if [ ! -e "$base/$name" ]; then
+        ln -sfn "$data/$name" "$base/$name"
+    fi
+done
+exec "$root/bin/jk2mvmp" "$@"

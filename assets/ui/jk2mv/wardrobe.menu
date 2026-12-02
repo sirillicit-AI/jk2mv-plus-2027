@@ -1,0 +1,359 @@
+{
+    menuDef {
+        name "wardrobe"
+        fullScreen 1
+        rect 0 0 640 480
+        visible 0
+        focusColor 0.35 0.96 1 1
+        onOpen { uiScript wardrobe open ; }
+        onESC { close wardrobe ; }
+
+        itemDef {
+            name wardrobe_back
+            style WINDOW_STYLE_FILLED
+            rect 0 0 640 480
+            backcolor 0.026 0.052 0.081 1
+            decoration
+            visible 1
+        }
+
+        itemDef {
+            name wardrobe_rule
+            style WINDOW_STYLE_FILLED
+            rect 64 86 512 2
+            backcolor 0.21 0.77 0.91 1
+            decoration
+            visible 1
+        }
+
+        itemDef {
+            name wardrobe_parts
+            style WINDOW_STYLE_FILLED
+            rect 64 98 306 265
+            backcolor 0.055 0.092 0.134 1
+            decoration
+            visible 1
+        }
+
+        itemDef {
+            name wardrobe_slots
+            style WINDOW_STYLE_FILLED
+            rect 386 98 190 265
+            backcolor 0.055 0.092 0.134 1
+            decoration
+            visible 1
+        }
+
+        itemDef {
+            name heading
+            type ITEM_TYPE_TEXT
+            rect 64 54 480 20
+            text "CHARACTER CREATOR"
+            font 2
+            textalignx 0
+            textaligny 0
+            textscale 1.35
+            forecolor 0.86 0.96 1 1
+            decoration
+            visible 1
+        }
+
+        itemDef {
+            name parts_heading
+            type ITEM_TYPE_TEXT
+            rect 83 116 290 20
+            text "APPEARANCE"
+            font 2
+            textalignx 0
+            textaligny 0
+            textscale 1.05
+            forecolor 0.64 0.81 0.91 1
+            decoration
+            visible 1
+        }
+
+        itemDef {
+            name slots_heading
+            type ITEM_TYPE_TEXT
+            rect 402 116 170 20
+            text "SAVED OUTFITS"
+            font 2
+            textalignx 0
+            textaligny 0
+            textscale 1.05
+            forecolor 0.64 0.81 0.91 1
+            decoration
+            visible 1
+        }
+
+        itemDef {
+            name wardrobe_face
+            type ITEM_TYPE_MULTI
+            group wardrobe
+            rect 84 144 270 19
+            text "Face"
+            cvar "ui_outfit_face"
+            cvarFloatList { "Vanguard" 0 "Nomad" 1 "Sentinel" 2 }
+            font 2
+            textscale 0.84
+            textalign ITEM_ALIGN_RIGHT
+            textalignx 112
+            textaligny 0
+            forecolor 0.82 0.91 0.98 1
+            visible 1
+
+        }
+
+        itemDef {
+            name wardrobe_head
+            type ITEM_TYPE_MULTI
+            group wardrobe
+            rect 84 168 270 19
+            text "Headwear"
+            cvar "ui_outfit_head"
+            cvarFloatList { "Hood" 0 "Low cap" 1 "Headphones" 2 "Tech hood" 3 "Watch cap" 4 }
+            font 2
+            textscale 0.84
+            textalign ITEM_ALIGN_RIGHT
+            textalignx 112
+            textaligny 0
+            forecolor 0.82 0.91 0.98 1
+            visible 1
+
+        }
+
+        itemDef {
+            name wardrobe_eyes
+            type ITEM_TYPE_MULTI
+            group wardrobe
+            rect 84 192 270 19
+            text "Eyewear"
+            cvar "ui_outfit_eyes"
+            cvarFloatList { "None" 0 "Glasses" 1 "Visor" 2 }
+            font 2
+            textscale 0.84
+            textalign ITEM_ALIGN_RIGHT
+            textalignx 112
+            textaligny 0
+            forecolor 0.82 0.91 0.98 1
+            visible 1
+
+        }
+
+        itemDef {
+            name wardrobe_ears
+            type ITEM_TYPE_MULTI
+            group wardrobe
+            rect 84 216 270 19
+            text "Earrings"
+            cvar "ui_outfit_ears"
+            cvarFloatList { "None" 0 "Silver studs" 1 "Amber hoops" 2 }
+            font 2
+            textscale 0.84
+            textalign ITEM_ALIGN_RIGHT
+            textalignx 112
+            textaligny 0
+            forecolor 0.82 0.91 0.98 1
+            visible 1
+
+        }
+
+        itemDef {
+            name wardrobe_top
+            type ITEM_TYPE_MULTI
+            group wardrobe
+            rect 84 240 270 19
+            text "Top"
+            cvar "ui_outfit_top"
+            cvarFloatList { "Shirt" 0 "Jacket" 1 "Suit top" 2 "Armored jacket" 3 }
+            font 2
+            textscale 0.84
+            textalign ITEM_ALIGN_RIGHT
+            textalignx 112
+            textaligny 0
+            forecolor 0.82 0.91 0.98 1
+            visible 1
+
+        }
+
+        itemDef {
+            name wardrobe_legs
+            type ITEM_TYPE_MULTI
+            group wardrobe
+            rect 84 264 270 19
+            text "Legwear"
+            cvar "ui_outfit_legs"
+            cvarFloatList { "Pants" 0 "Shorts" 1 "Tights" 2 "Sweats" 3 "Utility pants" 4 }
+            font 2
+            textscale 0.84
+            textalign ITEM_ALIGN_RIGHT
+            textalignx 112
+            textaligny 0
+            forecolor 0.82 0.91 0.98 1
+            visible 1
+
+        }
+
+        itemDef {
+            name wardrobe_shoes
+            type ITEM_TYPE_MULTI
+            group wardrobe
+            rect 84 288 270 19
+            text "Footwear"
+            cvar "ui_outfit_shoes"
+            cvarFloatList { "Boots" 0 "Trainers" 1 "Dress shoes" 2 "High tops" 3 }
+            font 2
+            textscale 0.84
+            textalign ITEM_ALIGN_RIGHT
+            textalignx 112
+            textaligny 0
+            forecolor 0.82 0.91 0.98 1
+            visible 1
+
+        }
+
+        itemDef {
+            name wardrobe_accessory
+            type ITEM_TYPE_MULTI
+            group wardrobe
+            rect 84 312 270 19
+            text "Accessory"
+            cvar "ui_outfit_accessory"
+            cvarFloatList { "None" 0 "Utility rig" 1 "Amber insignia" 2 }
+            font 2
+            textscale 0.84
+            textalign ITEM_ALIGN_RIGHT
+            textalignx 112
+            textaligny 0
+            forecolor 0.82 0.91 0.98 1
+            visible 1
+
+        }
+
+        itemDef {
+            name wardrobe_slot
+            type ITEM_TYPE_MULTI
+            group wardrobe
+            rect 405 145 157 23
+            text "Slot"
+            cvar "ui_outfit_slot"
+            cvarFloatList { "1" 1 "2" 2 "3" 3 "4" 4 "5" 5 "6" 6 }
+            font 2
+            textscale 0.84
+            textalign ITEM_ALIGN_RIGHT
+            textalignx 112
+            textaligny 0
+            forecolor 0.82 0.91 0.98 1
+            visible 1
+            action { uiScript wardrobe slot ; }
+        }
+
+        itemDef {
+            name name_label
+            type ITEM_TYPE_TEXT
+            rect 402 175 154 20
+            text "OUTFIT NAME"
+            font 2
+            textalignx 0
+            textaligny 0
+            textscale 0.7
+            forecolor 0.64 0.81 0.91 1
+            decoration
+            visible 1
+        }
+        itemDef {
+            name wardrobe_name
+            text " "
+            type ITEM_TYPE_EDITFIELD
+            rect 403 191 158 24
+            cvar "ui_outfit_label"
+            maxChars 22
+            maxPaintChars 22
+            font 2
+            textscale 0.82
+            textalignx 4
+            textaligny 0
+            forecolor 0.93 0.96 1 1
+            visible 1
+        }
+
+        itemDef {
+            name wardrobe_load
+            type ITEM_TYPE_BUTTON
+            rect 401 235 158 20
+            text "Load outfit"
+            font 2
+            textalignx 4
+            textaligny 1
+            textscale 0.85
+            forecolor 0.67 0.88 1 1
+            visible 1
+            action { uiScript wardrobe load ; }
+        }
+
+        itemDef {
+            name wardrobe_save
+            type ITEM_TYPE_BUTTON
+            rect 401 263 158 20
+            text "Save to slot"
+            font 2
+            textalignx 4
+            textaligny 1
+            textscale 0.85
+            forecolor 0.67 0.88 1 1
+            visible 1
+            action { uiScript wardrobe save ; }
+        }
+
+        itemDef {
+            name equip_background
+            style WINDOW_STYLE_FILLED
+            rect 401 287 159 37
+            backcolor 0.10 0.24 0.32 1
+            decoration
+            visible 1
+        }
+
+        itemDef {
+            name wardrobe_equip
+            type ITEM_TYPE_BUTTON
+            rect 410 299 142 24
+            text "Equip outfit"
+            font 2
+            textalignx 4
+            textaligny 1
+            textscale 0.85
+            forecolor 0.67 0.88 1 1
+            visible 1
+            action { uiScript wardrobe equip ; }
+        }
+
+        itemDef {
+            name wardrobe_status
+            type ITEM_TYPE_TEXT
+            rect 66 382 508 20
+            cvar "ui_outfit_status"
+            font 2
+            textalignx 0
+            textaligny 0
+            textscale 0.85
+            forecolor 0.62 1 .85 1
+            decoration
+            visible 1
+        }
+
+        itemDef {
+            name wardrobe_back_button
+            type ITEM_TYPE_BUTTON
+            rect 65 434 123 25
+            text "Back"
+            font 2
+            textalignx 4
+            textaligny 1
+            textscale 0.85
+            forecolor 0.67 0.88 1 1
+            visible 1
+            action { close wardrobe ; }
+        }
+    }
+}

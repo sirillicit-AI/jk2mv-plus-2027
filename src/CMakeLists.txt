@@ -10,10 +10,12 @@ if(BuildMVMP)
 	set(originalSdkSource "${menuSdkSource}")
 	set(menuSdkSource "${CMAKE_CURRENT_BINARY_DIR}/menu-sdk")
 	set(menuSdkPatch "${CMAKE_CURRENT_SOURCE_DIR}/patches/mvsdk-video-menu.patch")
+	set(wardrobeSource "${CMAKE_CURRENT_SOURCE_DIR}/wardrobe/ui_wardrobe.inc")
 	file(GLOB_RECURSE menuSdkInputs "${originalSdkSource}/*")
-	set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${menuSdkInputs} "${menuSdkPatch}")
+	set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${menuSdkInputs} "${menuSdkPatch}" "${wardrobeSource}")
 	file(REMOVE_RECURSE "${menuSdkSource}")
 	file(COPY "${originalSdkSource}/" DESTINATION "${menuSdkSource}" PATTERN ".git" EXCLUDE)
+	configure_file("${wardrobeSource}" "${menuSdkSource}/code/ui/ui_wardrobe.inc" COPYONLY)
 	execute_process(COMMAND "${CMAKE_COMMAND}" -E env "GIT_CEILING_DIRECTORIES=${CMAKE_CURRENT_BINARY_DIR}"
 		"${GIT_EXECUTABLE}" apply "${menuSdkPatch}"
 		WORKING_DIRECTORY "${menuSdkSource}"

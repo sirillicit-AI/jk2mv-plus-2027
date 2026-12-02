@@ -840,3 +840,20 @@ LINES_INSERT 1031 [
 				hide			applyChanges ;
 				setfocus		vidrestart_yes ;
 ]
+
+LINES_INSERT 2255 [
+
+        itemDef {
+            name character_creator
+            type ITEM_TYPE_BUTTON
+            rect 20 287 188 24
+            text "CHARACTER CREATOR"
+            font 2
+            textalignx 4
+            textaligny 1
+            textscale 0.85
+            forecolor 0.67 0.88 1 1
+            visible 1
+            action { open wardrobe ; }
+        }
+]
