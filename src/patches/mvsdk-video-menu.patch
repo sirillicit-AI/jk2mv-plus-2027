@@ -26,8 +26,18 @@ index 38d6f65..ab6bf56 100644
  	ci->modelIcon = trap_R_RegisterShaderNoMip ( va ( "models/players/%s/icon_%s", modelName, skinName ) );
  
  	return qtrue;
+diff --git i/code/ui/ui_local.h w/code/ui/ui_local.h
+index 0aa2d8f..b0fe08e 100644
+--- i/code/ui/ui_local.h
++++ w/code/ui/ui_local.h
+@@ -1239,3 +1239,5 @@ int MV_UiDetectVersion( void );
+ 
+ #include "../api/mvapi.h"
+ #include "ui_multiversion.h"
++
++void trap_WardrobePreview(const char *path, int x, int y, int w, int h, int yaw, int framing);
 diff --git i/code/ui/ui_main.c w/code/ui/ui_main.c
-index 5caa474..6421134 100644
+index 5caa474..9675ed9 100644
 --- i/code/ui/ui_main.c
 +++ w/code/ui/ui_main.c
 @@ -1243,6 +1243,8 @@ void UI_LoadMenus(const char *menuFile, qboolean reset) {
@@ -39,7 +49,26 @@ index 5caa474..6421134 100644
  	Com_Printf("UI menu load time = %d milli seconds\n", trap_Milliseconds() - start);
  
  	trap_PC_FreeSource( handle );
-@@ -4508,9 +4510,33 @@ you to discard your changes if you did something you didnt want
+@@ -2918,6 +2920,8 @@ UI_OwnerDraw
+ */
+ // FIXME: table drive
+ //
++static void UI_WardrobePreview(const rectDef_t *rect);
++
+ static void UI_OwnerDraw(float x, float y, float w, float h, float text_x, float text_y, int ownerDraw, int ownerDrawFlags, int align, float special, float scale, vec4_t color, qhandle_t shader, int textStyle,int iMenuFont) 
+ {
+ 	rectDef_t rect;
+@@ -3006,6 +3010,9 @@ static void UI_OwnerDraw(float x, float y, float w, float h, float text_x, float
+     case UI_EFFECTS:
+       UI_DrawEffects(&rect, scale, color);
+       break;
++    case 980:
++      UI_WardrobePreview(&rect);
++      break;
+     case UI_PLAYERMODEL:
+       //UI_DrawPlayerModel(&rect);
+       break;
+@@ -4508,9 +4515,33 @@ you to discard your changes if you did something you didnt want
  */
  void UI_UpdateVideoSetup ( void )
  {
@@ -76,7 +105,7 @@ index 5caa474..6421134 100644
  	trap_Cvar_Set ( "r_colorbits", UI_Cvar_VariableString ( "ui_r_colorbits" ) );
  	trap_Cvar_Set ( "r_lodbias", UI_Cvar_VariableString ( "ui_r_lodbias" ) );
  	trap_Cvar_Set ( "r_picmip", UI_Cvar_VariableString ( "ui_r_picmip" ) );
-@@ -4580,11 +4606,29 @@ void UI_GetVideoSetup ( void )
+@@ -4580,11 +4611,29 @@ void UI_GetVideoSetup ( void )
  	trap_Cvar_Set ( "ui_cg_shadows", UI_Cvar_VariableString ( "cg_shadows" ) );
  	trap_Cvar_Set ( "ui_r_modified", "0" );
  
@@ -106,7 +135,7 @@ index 5caa474..6421134 100644
  static void UI_RunMenuScript(const char **args)
  {
  	const char *name, *name2;
-@@ -4592,7 +4636,10 @@ static void UI_RunMenuScript(const char **args)
+@@ -4592,7 +4641,10 @@ static void UI_RunMenuScript(const char **args)
  
  	if (String_Parse(args, &name)) 
  	{
@@ -362,3 +391,26 @@ index 49411c8..b0ff7e3 100644
 +extern qboolean uiHasDisplayModes;
  
  #endif
+diff --git i/code/ui/ui_syscalls.asm w/code/ui/ui_syscalls.asm
+index eea33a4..e290f19 100644
+--- i/code/ui/ui_syscalls.asm
++++ w/code/ui/ui_syscalls.asm
+@@ -194,3 +194,5 @@ equ trap_CL_ContinueCurrentDownload         -301    ; UI_MVAPI_CONTINUE_DOWNLOAD
+ equ trap_FS_GetDLList                       -302    ; UI_MVAPI_GETDLLIST
+ equ trap_FS_RMDLPrefix                      -303    ; UI_MVAPI_RMDLPREFIX
+ equ trap_UI_DeleteDLFile                    -304    ; UI_MVAPI_DELDLFILE
++
++equ trap_WardrobePreview -8001
+diff --git i/code/ui/ui_syscalls.c w/code/ui/ui_syscalls.c
+index 9b2c6ef..4e25ce1 100644
+--- i/code/ui/ui_syscalls.c
++++ w/code/ui/ui_syscalls.c
+@@ -646,3 +646,8 @@ void trap_MVAPI_Print( int flags, const char *string )
+ {
+ 	syscall( MVAPI_PRINT, string );
+ }
++
++void trap_WardrobePreview(const char *path, int x, int y, int w, int h, int yaw, int framing)
++{
++	syscall(8000, path, x, y, w, h, yaw, framing);
++}

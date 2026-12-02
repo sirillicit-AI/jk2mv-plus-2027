@@ -17,6 +17,9 @@ Ghoul2 Insert Start
 Ghoul2 Insert End
 */
 
+#include "../wardrobe/wardrobe_skin.h"
+#include "../ghoul2/G2.h"
+
 extern	botlib_export_t	*botlib_export;
 void SP_Register(const char *Package);
 
@@ -757,6 +760,67 @@ The ui module is making a system call
 ====================
 */
 
+static g2handle_t wardrobePreview;
+static char wardrobePreviewSkin[MAX_QPATH];
+
+// JK2MV+ extension used by both the native and the VM menus.
+static void CL_DrawWardrobePreview(const char *skinPath, int x, int y, int width, int height,
+                                   int yaw, int framing)
+{
+	WardrobeSkin outfit;
+	if (!Wardrobe_ParseSkin(skinPath, outfit) ||
+	    x < 0 || y < 0 || width <= 0 || height <= 0 ||
+	    x > SCREEN_WIDTH || y > SCREEN_HEIGHT ||
+	    width > SCREEN_WIDTH - x || height > SCREEN_HEIGHT - y)
+		return;
+
+	if (Q_stricmp(skinPath, wardrobePreviewSkin)) {
+		G2API_CleanGhoul2Models(&wardrobePreview);
+		Q_strncpyz(wardrobePreviewSkin, skinPath, sizeof(wardrobePreviewSkin));
+		const qhandle_t skin = re.RegisterSkin(skinPath);
+		if (skin && G2API_InitGhoul2Model(&wardrobePreview, "models/players/reborn/model.glm", 0, skin) >= 0)
+			G2API_SetBoneAnim(wardrobePreview, 0, "model_root", 12257, 12259,
+				BONE_ANIM_OVERRIDE_LOOP, 1, cls.realtime, -1, 0);
+	}
+	if (!wardrobePreview)
+		return;
+
+	refdef_t view = {};
+	const float sx = cls.glconfig.vidWidth * cls.uixadj / SCREEN_WIDTH;
+	const float sy = cls.glconfig.vidHeight * cls.uiyadj / SCREEN_HEIGHT;
+	view.x = x * sx;
+	view.y = y * sy;
+	view.width = width * sx;
+	view.height = height * sy;
+	if (view.width <= 0 || view.height <= 0)
+		return;
+	view.fov_y = 36;
+	view.fov_x = 2 * atan2f(tanf(view.fov_y * M_PI / 360.0f) * view.width, view.height) * 180.0f / M_PI;
+	view.time = cls.realtime;
+	view.rdflags = RDF_NOWORLDMODEL;
+	AxisClear(view.viewaxis);
+
+	refEntity_t actor = {};
+	actor.reType = RT_MODEL;
+	actor.ghoul2 = wardrobePreview;
+	actor.renderfx = RF_NOSHADOW | RF_LIGHTING_ORIGIN;
+	actor.radius = 60;
+	VectorSet(actor.modelScale, 1, 1, 1);
+	VectorSet(actor.angles, 0, 180 + yaw, 0);
+	AnglesToAxis(actor.angles, actor.axis);
+	VectorSet(actor.origin, framing == 1 ? 62 : (framing == 2 ? 84 : 121), 0,
+	          framing == 1 ? -29 : (framing == 2 ? 15 : -13));
+	VectorCopy(actor.origin, actor.oldorigin);
+	VectorCopy(actor.origin, actor.lightingOrigin);
+	re.ClearScene();
+	const vec3_t key = {58, -43, 50};
+	const vec3_t fill = {98, 43, 22};
+	re.AddLightToScene(key, 260, .81f, .91f, 1.f);
+	re.AddLightToScene(fill, 160, 1.f, .72f, .48f);
+	re.AddRefEntityToScene(&actor, qfalse);
+	re.RenderScene(&view);
+}
+
 intptr_t CL_UISystemCalls(intptr_t *args) {
 	// fix syscalls from 1.02 to match 1.04
 	// this is a mess... can it be done better?
@@ -771,6 +835,9 @@ intptr_t CL_UISystemCalls(intptr_t *args) {
 	}
 
 	switch( args[0] ) {
+	case 8000: // UI_JK2MVPLUS_WARDROBE_PREVIEW
+		CL_DrawWardrobePreview(VMAS(1), args[2], args[3], args[4], args[5], args[6], args[7]);
+		return 0;
 	case UI_ERROR:
 		Com_Error( ERR_DROP, "%s", VMAS(1) );
 		return 0;
@@ -1193,6 +1260,8 @@ CL_ShutdownUI
 ====================
 */
 void CL_ShutdownUI( void ) {
+	G2API_CleanGhoul2Models(&wardrobePreview);
+	wardrobePreviewSkin[0] = 0;
 	cls.keyCatchers &= ~KEYCATCH_UI;
 	cls.uiStarted = qfalse;
 	if ( !uivm ) {

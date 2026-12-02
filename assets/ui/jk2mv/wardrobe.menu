@@ -20,16 +20,69 @@
         itemDef {
             name wardrobe_rule
             style WINDOW_STYLE_FILLED
-            rect 64 86 512 2
+            rect 36 75 589 2
             backcolor 0.21 0.77 0.91 1
             decoration
             visible 1
         }
 
         itemDef {
+            name studio_view_panel
+            rect 269 87 193 321
+            style WINDOW_STYLE_FILLED
+            backcolor 0.076 0.132 0.169 1
+            decoration
+            visible 1
+        }
+        itemDef {
+            name studio_live
+            type ITEM_TYPE_OWNERDRAW
+            ownerdraw 980
+            rect 272 89 187 272
+            decoration
+            visible 1
+        }
+        itemDef {
+            name studio_camera
+            type ITEM_TYPE_MULTI
+            group wardrobe
+            rect 278 366 177 13
+            text "Camera"
+            cvar ui_outfit_camera
+            cvarFloatList { "Full" 0 "Face" 1 "Footwear" 2 }
+            font 2
+            textalign ITEM_ALIGN_RIGHT
+            textalignx 66
+            textscale 0.7
+            forecolor 0.82 0.91 0.98 1
+            visible 1
+        }
+        itemDef {
+            name studio_left
+            type ITEM_TYPE_BUTTON
+            rect 277 387 83 17
+            text "Turn left"
+            font 2
+            textscale 0.65
+            forecolor 0.65 0.89 1 1
+            visible 1
+            action { uiScript wardrobe rotateleft ; }
+        }
+        itemDef {
+            name studio_right
+            type ITEM_TYPE_BUTTON
+            rect 370 387 87 17
+            text "Turn right"
+            font 2
+            textscale 0.65
+            forecolor 0.65 0.89 1 1
+            visible 1
+            action { uiScript wardrobe rotateright ; }
+        }
+        itemDef {
             name wardrobe_parts
             style WINDOW_STYLE_FILLED
-            rect 64 98 306 265
+            rect 36 87 225 321
             backcolor 0.055 0.092 0.134 1
             decoration
             visible 1
@@ -38,7 +91,7 @@
         itemDef {
             name wardrobe_slots
             style WINDOW_STYLE_FILLED
-            rect 386 98 190 265
+            rect 470 87 155 321
             backcolor 0.055 0.092 0.134 1
             decoration
             visible 1
@@ -47,8 +100,8 @@
         itemDef {
             name heading
             type ITEM_TYPE_TEXT
-            rect 64 54 480 20
-            text "CHARACTER CREATOR"
+            rect 36 42 480 20
+            text "OUTFIT STUDIO"
             font 2
             textalignx 0
             textaligny 0
@@ -61,7 +114,7 @@
         itemDef {
             name parts_heading
             type ITEM_TYPE_TEXT
-            rect 83 116 290 20
+            rect 53 106 200 20
             text "APPEARANCE"
             font 2
             textalignx 0
@@ -75,12 +128,12 @@
         itemDef {
             name slots_heading
             type ITEM_TYPE_TEXT
-            rect 402 116 170 20
+            rect 481 106 140 20
             text "SAVED OUTFITS"
             font 2
             textalignx 0
             textaligny 0
-            textscale 1.05
+            textscale 0.83
             forecolor 0.64 0.81 0.91 1
             decoration
             visible 1
@@ -90,14 +143,14 @@
             name wardrobe_face
             type ITEM_TYPE_MULTI
             group wardrobe
-            rect 84 144 270 19
+            rect 42 126 213 19
             text "Face"
             cvar "ui_outfit_face"
             cvarFloatList { "Vanguard" 0 "Nomad" 1 "Sentinel" 2 }
             font 2
-            textscale 0.84
+            textscale 0.72
             textalign ITEM_ALIGN_RIGHT
-            textalignx 112
+            textalignx 89
             textaligny 0
             forecolor 0.82 0.91 0.98 1
             visible 1
@@ -108,14 +161,14 @@
             name wardrobe_head
             type ITEM_TYPE_MULTI
             group wardrobe
-            rect 84 168 270 19
+            rect 42 150 213 19
             text "Headwear"
             cvar "ui_outfit_head"
             cvarFloatList { "Hood" 0 "Low cap" 1 "Headphones" 2 "Tech hood" 3 "Watch cap" 4 }
             font 2
-            textscale 0.84
+            textscale 0.72
             textalign ITEM_ALIGN_RIGHT
-            textalignx 112
+            textalignx 89
             textaligny 0
             forecolor 0.82 0.91 0.98 1
             visible 1
@@ -126,14 +179,14 @@
             name wardrobe_eyes
             type ITEM_TYPE_MULTI
             group wardrobe
-            rect 84 192 270 19
+            rect 42 174 213 19
             text "Eyewear"
             cvar "ui_outfit_eyes"
             cvarFloatList { "None" 0 "Glasses" 1 "Visor" 2 }
             font 2
-            textscale 0.84
+            textscale 0.72
             textalign ITEM_ALIGN_RIGHT
-            textalignx 112
+            textalignx 89
             textaligny 0
             forecolor 0.82 0.91 0.98 1
             visible 1
@@ -144,14 +197,14 @@
             name wardrobe_ears
             type ITEM_TYPE_MULTI
             group wardrobe
-            rect 84 216 270 19
+            rect 42 198 213 19
             text "Earrings"
             cvar "ui_outfit_ears"
             cvarFloatList { "None" 0 "Silver studs" 1 "Amber hoops" 2 }
             font 2
-            textscale 0.84
+            textscale 0.72
             textalign ITEM_ALIGN_RIGHT
-            textalignx 112
+            textalignx 89
             textaligny 0
             forecolor 0.82 0.91 0.98 1
             visible 1
@@ -162,14 +215,14 @@
             name wardrobe_top
             type ITEM_TYPE_MULTI
             group wardrobe
-            rect 84 240 270 19
+            rect 42 222 213 19
             text "Top"
             cvar "ui_outfit_top"
             cvarFloatList { "Shirt" 0 "Jacket" 1 "Suit top" 2 "Armored jacket" 3 }
             font 2
-            textscale 0.84
+            textscale 0.72
             textalign ITEM_ALIGN_RIGHT
-            textalignx 112
+            textalignx 89
             textaligny 0
             forecolor 0.82 0.91 0.98 1
             visible 1
@@ -180,14 +233,14 @@
             name wardrobe_legs
             type ITEM_TYPE_MULTI
             group wardrobe
-            rect 84 264 270 19
+            rect 42 246 213 19
             text "Legwear"
             cvar "ui_outfit_legs"
             cvarFloatList { "Pants" 0 "Shorts" 1 "Tights" 2 "Sweats" 3 "Utility pants" 4 }
             font 2
-            textscale 0.84
+            textscale 0.72
             textalign ITEM_ALIGN_RIGHT
-            textalignx 112
+            textalignx 89
             textaligny 0
             forecolor 0.82 0.91 0.98 1
             visible 1
@@ -198,14 +251,14 @@
             name wardrobe_shoes
             type ITEM_TYPE_MULTI
             group wardrobe
-            rect 84 288 270 19
+            rect 42 270 213 19
             text "Footwear"
             cvar "ui_outfit_shoes"
             cvarFloatList { "Boots" 0 "Trainers" 1 "Dress shoes" 2 "High tops" 3 }
             font 2
-            textscale 0.84
+            textscale 0.72
             textalign ITEM_ALIGN_RIGHT
-            textalignx 112
+            textalignx 89
             textaligny 0
             forecolor 0.82 0.91 0.98 1
             visible 1
@@ -216,14 +269,14 @@
             name wardrobe_accessory
             type ITEM_TYPE_MULTI
             group wardrobe
-            rect 84 312 270 19
+            rect 42 294 213 19
             text "Accessory"
             cvar "ui_outfit_accessory"
             cvarFloatList { "None" 0 "Utility rig" 1 "Amber insignia" 2 }
             font 2
-            textscale 0.84
+            textscale 0.72
             textalign ITEM_ALIGN_RIGHT
-            textalignx 112
+            textalignx 89
             textaligny 0
             forecolor 0.82 0.91 0.98 1
             visible 1
@@ -234,7 +287,7 @@
             name wardrobe_slot
             type ITEM_TYPE_MULTI
             group wardrobe
-            rect 405 145 157 23
+            rect 475 137 142 23
             text "Slot"
             cvar "ui_outfit_slot"
             cvarFloatList { "1" 1 "2" 2 "3" 3 "4" 4 "5" 5 "6" 6 }
@@ -251,7 +304,7 @@
         itemDef {
             name name_label
             type ITEM_TYPE_TEXT
-            rect 402 175 154 20
+            rect 481 164 140 20
             text "OUTFIT NAME"
             font 2
             textalignx 0
@@ -265,7 +318,7 @@
             name wardrobe_name
             text " "
             type ITEM_TYPE_EDITFIELD
-            rect 403 191 158 24
+            rect 479 184 140 24
             cvar "ui_outfit_label"
             maxChars 22
             maxPaintChars 22
@@ -280,7 +333,7 @@
         itemDef {
             name wardrobe_load
             type ITEM_TYPE_BUTTON
-            rect 401 235 158 20
+            rect 480 222 140 20
             text "Load outfit"
             font 2
             textalignx 4
@@ -294,7 +347,7 @@
         itemDef {
             name wardrobe_save
             type ITEM_TYPE_BUTTON
-            rect 401 263 158 20
+            rect 480 253 140 20
             text "Save to slot"
             font 2
             textalignx 4
@@ -308,7 +361,7 @@
         itemDef {
             name equip_background
             style WINDOW_STYLE_FILLED
-            rect 401 287 159 37
+            rect 480 278 135 37
             backcolor 0.10 0.24 0.32 1
             decoration
             visible 1
@@ -317,7 +370,7 @@
         itemDef {
             name wardrobe_equip
             type ITEM_TYPE_BUTTON
-            rect 410 299 142 24
+            rect 485 290 125 24
             text "Equip outfit"
             font 2
             textalignx 4
@@ -329,9 +382,20 @@
         }
 
         itemDef {
+            name studio_tip
+            type ITEM_TYPE_TEXT
+            rect 48 375 200 16
+            text "Click or use Left / Right to cycle."
+            font 2
+            textscale 0.54
+            forecolor 0.53 0.72 0.79 1
+            decoration
+            visible 1
+        }
+        itemDef {
             name wardrobe_status
             type ITEM_TYPE_TEXT
-            rect 66 382 508 20
+            rect 36 428 508 20
             cvar "ui_outfit_status"
             font 2
             textalignx 0
@@ -345,7 +409,7 @@
         itemDef {
             name wardrobe_back_button
             type ITEM_TYPE_BUTTON
-            rect 65 434 123 25
+            rect 36 456 123 25
             text "Back"
             font 2
             textalignx 4

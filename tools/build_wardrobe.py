@@ -6,11 +6,12 @@ import itertools
 from pathlib import Path
 import zipfile
 
-from PIL import Image, ImageDraw, ImageEnhance, ImageOps
+from PIL import Image, ImageDraw, ImageOps
+
+from build_wardrobe_meshes import add_accessories
 
 PREFIX = "models/players/reborn"
 ART = f"{PREFIX}/wardrobe"
-COUNTS = (3, 5, 3, 3, 4, 5, 4, 3)
 
 
 def load(pack, name, size):
@@ -28,7 +29,7 @@ def tinted(image, shadow, highlight):
     return ImageOps.colorize(ImageOps.grayscale(image), shadow, highlight)
 
 
-def face_variant(face, color, eyewear, ears):
+def face_variant(face, color):
     tones = ((1, 1, 1), (1.26, 1.11, 1.05), (.75, .72, .72))
     variant = Image.merge("RGB", tuple(channel.point(lambda p: min(255, int(p * factor)))
                                        for channel, factor in zip(face.split(), tones[color])))
@@ -37,21 +38,6 @@ def face_variant(face, color, eyewear, ears):
         draw.line((333, 102, 344, 131, 355, 151), fill=(167, 109, 95), width=2)
     elif color == 2:
         draw.line((235, 292, 244, 304, 260, 309), fill=(52, 30, 33), width=3)
-    if eyewear == 1:
-        for x in (220, 373):
-            draw.rounded_rectangle((x-43, 109, x+43, 150), radius=12, outline=(75, 103, 124), width=5)
-        draw.line((263, 120, 291, 115, 330, 120), fill=(117, 154, 180), width=4)
-    elif eyewear == 2:
-        draw.polygon([(161,110),(212,98),(293,110),(377,100),(434,113),
-                      (419,150),(374,166),(294,148),(223,166),(174,151)],
-                     fill=(22, 42, 55), outline=(113, 207, 220), width=4)
-        draw.line((175,120,226,113,294,123,372,111,423,123),fill=(80,142,168),width=3)
-    if ears:
-        for x,y in ((118,183),(466,185)):
-            if ears == 1:
-                draw.ellipse((x-5,y-4,x+5,y+6),fill=(205,224,229),outline=(59,86,98),width=2)
-            else:
-                draw.ellipse((x-7,y-2,x+8,y+20),outline=(237,167,70),width=4)
     return variant
 
 
@@ -134,14 +120,15 @@ def leg_variant(boots, legs, shoes):
 
 def build(source, destination):
     with zipfile.ZipFile(source) as original, zipfile.ZipFile(destination,"w",zipfile.ZIP_DEFLATED) as pack:
+        add_accessories(pack)
         face=load(original,"face",(512,512))
         hood=load(original,"hood",(512,512))
         torso=load(original,"torso",(1024,512))
         boots=load(original,"boots",(512,512))
         skin=original.read(f"{PREFIX}/model_1337.skin").decode()
         pack.writestr("gfx/jk2mv/wardrobe_portrait.png", original.read(f"{PREFIX}/icon_1337.png"))
-        for f,e,r in itertools.product(range(3),repeat=3):
-            write_image(pack,f"face{f}{e}{r}",face_variant(face,f,e,r))
+        for f in range(3):
+            write_image(pack,f"face{f}",face_variant(face,f))
         for h in range(5):
             write_image(pack,f"head{h}",head_variant(hood,h))
         for t,a in itertools.product(range(4),range(3)):
@@ -150,23 +137,34 @@ def build(source, destination):
             write_image(pack,f"legs{l}{s}",leg_variant(boots,l,s))
         for part in ("hands","hips","flap"):
             write_image(pack,part,load(original,part,(512,512)))
-        for indices in itertools.product(*(range(count) for count in COUNTS)):
-            f,h,e,r,t,l,s,a=indices
-            prefix=f"{PREFIX}/skin1337/"
-            replacements={"face":f"face{f}{e}{r}","hood":f"head{h}","torso":f"top{t}{a}","boots":f"legs{l}{s}"}
-            # Replace only the custom material references. Cap and mouth materials use the installed game.
-            lines=[]
-            for line in skin.splitlines():
-                surface,material=line.split(",",1)
-                if material.startswith(prefix):
-                    part=material[len(prefix):]
-                    material=f"{ART}/{replacements.get(part,part)}"
-                lines.append(f"{surface},{material}")
-            ident=''.join(map(str,indices))
-            pack.writestr(f"{PREFIX}/model_w{ident}.skin","\n".join(lines)+"\n")
+        prefix=f"{PREFIX}/skin1337/"
+        surface_groups={"face":[],"hood":[],"torso":[],"boots":[]}
+        core=[]
+        for line in skin.splitlines():
+            surface,material=line.split(",",1)
+            if not material.startswith(prefix):
+                core.append(line)
+                continue
+            part=material[len(prefix):]
+            if part in surface_groups:
+                surface_groups[part].append(surface)
+            else:
+                core.append(f"{surface},{ART}/{part}")
+        pack.writestr(f"{ART}/core.skin","\n".join(core)+"\n")
+        families={
+            "face":("face",(3,)),
+            "hood":("head",(5,)),
+            "torso":("top",(4,3)),
+            "boots":("legs",(5,4)),
+        }
+        for original_part,(family,counts) in families.items():
+            for indices in itertools.product(*(range(count) for count in counts)):
+                name=family+"".join(map(str,indices))
+                body="\n".join(f"{surface},{ART}/{name}" for surface in surface_groups[original_part])
+                pack.writestr(f"{ART}/{name}.skin",body+"\n")
     with zipfile.ZipFile(destination) as pack:
         assert pack.testzip() is None
-        assert f"{PREFIX}/model_w00000000.skin" in pack.namelist()
+        assert f"{ART}/core.skin" in pack.namelist()
     print(f"{destination}: {destination.stat().st_size:,} bytes")
 
 

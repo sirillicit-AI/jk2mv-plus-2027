@@ -6,6 +6,7 @@
 #endif
 #include "../ghoul2/G2_local.h"
 #include "matcomp.h"
+#include "../wardrobe/wardrobe_skin.h"
 
 static	int			r_firstSceneDrawSurf;
 
@@ -179,6 +180,66 @@ RE_AddRefEntityToScene
 
 =====================
 */
+static void R_AddWardrobeAccessories(const refEntity_t &actor)
+{
+	if (!actor.ghoul2 || actor.customShader || actor.reType != RT_MODEL)
+		return;
+	auto *models = G2API_GetGhoul2Model(actor.ghoul2);
+	if (!models || models->empty())
+		return;
+
+	const auto &body = (*models)[0];
+	qhandle_t skin = body.mCustomSkin ? body.mCustomSkin :
+		(actor.customSkin ? actor.customSkin : body.mSkin);
+	if (skin <= 0 || skin >= tr.numSkins)
+		return;
+	WardrobeSkin outfit;
+	if (!Wardrobe_ParseSkin(tr.skins[skin]->name, outfit) ||
+	    (!outfit.head && !outfit.eyewear && !outfit.earrings))
+		return;
+
+	static const char *const head[] = {nullptr, "cap", "headphones", "techhood", "beanie"};
+	static const char *const eyes[] = {nullptr, "glasses", "visor"};
+	static const char *const ears[] = {nullptr, "studs", "hoops"};
+	const char *pieces[] = {head[outfit.head], eyes[outfit.eyewear], ears[outfit.earrings]};
+	qhandle_t handles[3] = {};
+	for (int i = 0; i < 3; ++i) {
+		if (pieces[i])
+			handles[i] = RE_RegisterModel(va("models/players/reborn/wardrobe/%s.md3", pieces[i]));
+	}
+	if (!handles[0] && !handles[1] && !handles[2])
+		return; // A previous wardrobe pack can still supply the classic textures.
+
+	const int headBolt = G2API_AddBolt(actor.ghoul2, 0, "*head_top");
+	if (headBolt < 0)
+		return;
+
+	mdxaBone_t matrix;
+	vec3_t angles;
+	vectoangles(actor.axis[0], angles);
+	const bool valid = G2API_GetBoltMatrix(actor.ghoul2, 0, headBolt, &matrix,
+		angles, actor.origin, tr.refdef.time, nullptr, actor.modelScale);
+	G2API_RemoveBolt(&(*models)[0], headBolt);
+	if (!valid)
+		return;
+
+	refEntity_t gear = {};
+	gear.reType = RT_MODEL;
+	gear.renderfx = actor.renderfx;
+	gear.shadowPlane = actor.shadowPlane;
+	memcpy(gear.axis, actor.axis, sizeof(gear.axis));
+	VectorCopy(actor.lightingOrigin, gear.lightingOrigin);
+	for (int i = 0; i < 3; ++i)
+		gear.origin[i] = matrix.matrix[i][3];
+	VectorCopy(gear.origin, gear.oldorigin);
+	for (qhandle_t handle : handles) {
+		if (handle) {
+			gear.hModel = handle;
+			RE_AddRefEntityToScene(&gear, qfalse);
+		}
+	}
+}
+
 void RE_AddRefEntityToScene( const refEntity_t *ent, qboolean intShaderTime ) {
 	if ( !tr.registered ) {
 		return;
@@ -218,6 +279,7 @@ void RE_AddRefEntityToScene( const refEntity_t *ent, qboolean intShaderTime ) {
 	}
 
 	r_numentities++;
+	R_AddWardrobeAccessories(*ent);
 }
 
 

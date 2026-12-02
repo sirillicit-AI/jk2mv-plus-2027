@@ -1,6 +1,7 @@
 
 // tr_image.c
 #include "tr_local.h"
+#include "../wardrobe/wardrobe_skin.h"
 
 #ifndef DEDICATED
 #include "glext.h"
@@ -3384,6 +3385,25 @@ qhandle_t RE_RegisterSkin( const char *name ) {
 
 	// make sure the render thread is stopped
 	R_SyncRenderThread();
+
+	WardrobeSkin outfit;
+	static const char core[] = "models/players/reborn/wardrobe/core.skin";
+	if (Wardrobe_ParseSkin(name, outfit) && ri.FS_ReadFile(core, nullptr) > 0) {
+		const char *family = "models/players/reborn/wardrobe";
+		char parts[5][MAX_QPATH];
+		Q_strncpyz(parts[0], core, sizeof(parts[0]));
+		Com_sprintf(parts[1], sizeof(parts[1]), "%s/face%d.skin", family, outfit.face);
+		Com_sprintf(parts[2], sizeof(parts[2]), "%s/head%d.skin", family, outfit.head);
+		Com_sprintf(parts[3], sizeof(parts[3]), "%s/top%d%d.skin", family, outfit.top, outfit.accessory);
+		Com_sprintf(parts[4], sizeof(parts[4]), "%s/legs%d%d.skin", family, outfit.legs, outfit.shoes);
+		for (const auto &part : parts) {
+			if (!RE_RegisterIndividualSkin(part, hSkin)) {
+				skin->numSurfaces = 0;
+				return 0;
+			}
+		}
+		return hSkin;
+	}
 
 	if ( r_loadSkinsJKA->integer )
 	{ // JKA-Style skin-loading

@@ -41,10 +41,30 @@ static void UI_WardrobeRefreshName(void)
 	trap_Cvar_Set("ui_outfit_label", *name ? name : va("Outfit %d", UI_WardrobeSlot()));
 }
 
+static void UI_WardrobeSkinPath(char *model, int modelSize, char *path, int pathSize)
+{
+	const int prefix = sizeof(WARDROBE_MODEL) - 1;
+	int i;
+	Q_strncpyz(model, WARDROBE_MODEL, modelSize);
+	for (i = 0; i < WARDROBE_PART_COUNT; ++i)
+		model[prefix + i] = '0' + (int)Com_Clamp(0, wardrobeParts[i].count - 1,
+			trap_Cvar_VariableValue(wardrobeParts[i].cvar));
+	model[prefix + i] = '\0';
+	Com_sprintf(path, pathSize, "models/players/reborn/model_%s.skin", model + 7);
+}
+
+static void UI_WardrobePreview(const rectDef_t *rect)
+{
+	char model[MAX_QPATH], path[MAX_QPATH];
+	UI_WardrobeSkinPath(model, sizeof(model), path, sizeof(path));
+	trap_WardrobePreview(path, rect->x, rect->y, rect->w, rect->h,
+		(int)trap_Cvar_VariableValue("ui_outfit_yaw"),
+		(int)trap_Cvar_VariableValue("ui_outfit_camera"));
+}
+
 static void UI_WardrobeAction(const char *action)
 {
 	char model[MAX_QPATH], path[MAX_QPATH], key[40], name[64];
-	const int prefix = sizeof(WARDROBE_MODEL) - 1;
 	fileHandle_t file;
 	int i;
 
@@ -62,6 +82,12 @@ static void UI_WardrobeAction(const char *action)
 				trap_Cvar_SetValue(wardrobeParts[i].cvar, 0);
 		UI_WardrobeRefreshName();
 		trap_Cvar_Set("ui_outfit_status", "");
+		return;
+	}
+	if (!Q_stricmp(action, "rotateleft") || !Q_stricmp(action, "rotateright")) {
+		int yaw = (int)trap_Cvar_VariableValue("ui_outfit_yaw");
+		yaw += !Q_stricmp(action, "rotateleft") ? -22 : 22;
+		trap_Cvar_SetValue("ui_outfit_yaw", (yaw + 360) % 360);
 		return;
 	}
 	if (!Q_stricmp(action, "slot")) {
@@ -84,13 +110,10 @@ static void UI_WardrobeAction(const char *action)
 	if (Q_stricmp(action, "save") && Q_stricmp(action, "equip"))
 		return;
 
-	Q_strncpyz(model, WARDROBE_MODEL, sizeof(model));
-	for (i = 0; i < WARDROBE_PART_COUNT; ++i)
-		model[prefix + i] = '0' + (int)Com_Clamp(0, wardrobeParts[i].count - 1,
-			trap_Cvar_VariableValue(wardrobeParts[i].cvar));
-	model[prefix + i] = '\0';
-	Com_sprintf(path, sizeof(path), "models/players/reborn/model_%s.skin", model + 7);
-	trap_FS_FOpenFile(path, &file, FS_READ);
+	UI_WardrobeSkinPath(model, sizeof(model), path, sizeof(path));
+	trap_FS_FOpenFile("models/players/reborn/wardrobe/core.skin", &file, FS_READ);
+	if (!file)
+		trap_FS_FOpenFile(path, &file, FS_READ);
 	if (!file) {
 		trap_Cvar_Set("ui_outfit_status", "Outfit pack unavailable in this session.");
 		return;

@@ -1,10 +1,10 @@
 # JK2MV+ 2027 Character Creator
 
-Open **Character Creator** on the multiplayer home screen or in the in-match **Setup** menu. Choose a face, headwear, eyewear, earrings, top, legwear, shoes, and accessory. Click or use the arrow keys to cycle the focused option.
+Open **Character Creator** on the multiplayer home screen or in the in-match **Setup** menu. The Outfit Studio shows the actual character as you cycle through face, headwear, eyewear, earrings, top, legwear, shoes, and accessory options. Use the camera selector for full-body, face, and footwear views, or turn the character left and right.
 
 Choose one of six slots, enter an outfit name, and select **Save to slot**. **Load outfit** copies the saved selections into the editor. **Equip outfit** sets the player and team model used when joining a match and keeps the choice across client restarts.
 
-The first clothing library uses the installed Reborn model. Caps, headphones, glasses, jewelry, shorts, and other variations are texture treatments on its existing geometry.
+The studio assembles material parts at runtime from saved outfit selections. Caps, headphones, visor, glasses, and earrings use separate 3D meshes. Tops, legwear, footwear, and face presets still use materials on the Reborn body. Outfit identifiers from the previous preview still work.
 
 ## Download and run
 
@@ -18,7 +18,7 @@ The launcher links the original game archives from that directory.
 
 ## Multiplayer visibility
 
-Outfits use shared model identifiers from `z_wardrobe_2027.pk3`. Other players need the same pack to see the outfits. Pure and forced-skin servers can restrict them. A server administrator can distribute the pack and configure their server to permit it. This preview was tested on Linux in local multiplayer. Windows binaries and public-server compatibility are unverified.
+Outfits use shared model identifiers from `z_wardrobe_2027.pk3`. Other players need this build and the same updated pack to see the assembled outfits. The earlier creator cannot assemble the new pack on its own. Pure and forced-skin servers can restrict them. A server administrator can distribute the pack and configure their server to permit it. This preview was tested on Linux in local multiplayer. Windows binaries and public-server compatibility are unverified.
 
 ## Visual packs
 
@@ -27,7 +27,7 @@ Outfits use shared model identifiers from `z_wardrobe_2027.pk3`. Other players n
 - `z_bespin_2027.pk3` replaces material images used on Bespin Streets. Some materials are shared with other Bespin maps.
 - `z_hud_2027.pk3` restyles the standard multiplayer HUD.
 
-A regular JK2MV client can load the visual packs on compatible servers. The Character Creator itself requires the JK2MV+ preview build.
+A regular JK2MV client can load the Reborn 1337, Bespin, and HUD packs on compatible servers. The modular wardrobe and studio require this JK2MV+ preview build.
 
 ## Build from source
 
