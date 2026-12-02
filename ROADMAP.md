@@ -10,7 +10,13 @@ JK2MV+ 2027 is a public fork of JK2MV for Jedi Knight II: Jedi Outcast multiplay
 - Configured Steam’s **Launch Multiplayer** option to invoke JK2MV. The launcher passes Steam’s single-player command through to Proton. The multiplayer route was tested by replaying Steam’s recorded launch command.
 - Restored the saved fullscreen setting after windowed testing. The multiplayer launcher initialized at 1920×1080 on the test machine.
 
-These changes describe the tested local installation. The fork currently carries the upstream engine source.
+These changes describe the original 1.4.1 installation.
+
+## Video menu update
+
+The `video-menu` branch replaces the fixed aspect-ratio lists with modes reported by SDL for the active display. Both the main menu and in-match Setup show the selected resolution and the active render resolution, including refresh rate when SDL reports it. The update adds windowed, fullscreen and borderless modes, a keyboard-friendly Apply confirmation, hardware-aware anisotropy, a frame-rate limit and eased focus transitions.
+
+Linux testing covered a full renderer restart at 1152×864 on native Wayland, desktop fullscreen at 1920×1080 and a borderless window. XWayland on the test desktop returned to the desktop resolution after an exclusive-mode switch. Public server and mod compatibility testing remains open. [Video menu branch](https://github.com/sirillicit-AI/jk2mv-plus-2027/tree/video-menu)
 
 ## Proposed 2027 milestones
 
